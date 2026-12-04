@@ -152,6 +152,8 @@ namespace GullyVerse.Cricket
                         yield return Tap(CricketHud.Command.Play);
                         if (match.State == CricketSession.Phase.Ready)
                             yield return Keypress(Key.Space);
+                        if (match.State == CricketSession.Phase.Ready)
+                            readyId = -1;
                     }
                 }
                 if (match.HumanBatting && match.State == CricketSession.Phase.Live && !match.Ball.Hit &&

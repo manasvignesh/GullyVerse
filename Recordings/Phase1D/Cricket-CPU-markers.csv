@@ -1,0 +1,77 @@
+Live cricket profiler frames with both gameplay markers: 936
+Main-thread markers. Times include children of each marker. Parent and child figures can overlap.
+Marker,Frames containing marker,Mean milliseconds per cricket frame,P95 milliseconds when present
+"Animators.Update",936,0.51635,0.81870
+"PreLateUpdate.DirectorUpdateAnimationEnd",936,0.42102,0.66290
+"PreLateUpdate.DirectorUpdateAnimationBegin",936,0.20831,0.32380
+"Animators.IKAndTwistBoneJob",936,0.08909,0.16020
+"Animators.ProcessAnimationsJob",936,0.07943,0.13300
+"Animators.WriteJob",936,0.07921,0.13170
+"Animators.ProcessGraphJob",936,0.07653,0.12940
+"Assembly-CSharp.dll!GullyVerse.Cricket::CricketAthlete.OnAnimatorIK() [Invoke]",936,0.03690,0.06410
+"Animator.EvaluateIK",745,0.02903,0.08250
+"GullyVerse.Cricket.HumanoidIK",936,0.02842,0.04910
+"Animator.ProcessAnimations",531,0.02279,0.08090
+"AnimatorControllerPlayable.PrepareFrame",570,0.02195,0.08750
+"FixedUpdate.PhysicsFixedUpdate",391,0.01535,0.06130
+"Animator.EvaluateTwistBone",745,0.01397,0.05410
+"Physics.PrepareSimulationStage",391,0.01335,0.05500
+"Animators.RetargeterJob",936,0.01310,0.05330
+"Physics.SyncTransforms",391,0.01287,0.05400
+"Physics.Raycast",936,0.01189,0.01680
+"Physics.CalculateChangedColliderTransforms",391,0.01139,0.04860
+"Animator.ProcessGraph",342,0.00982,0.06740
+"Animator.EvaluateRetargeter",363,0.00979,0.06040
+"Physics.SphereCast",936,0.00925,0.01000
+"Animators.PrepareFirstPass",936,0.00875,0.01260
+"Animator.WriteTransforms",453,0.00763,0.03620
+"FixedUpdate.Physics2DFixedUpdate",391,0.00747,0.02620
+"Animators.ApplyOnAnimatorMove",936,0.00520,0.00730
+"EarlyUpdate.PhysicsResetInterpolatedTransformPosition",936,0.00509,0.01390
+"Animators.SortWriteJob",936,0.00508,0.00550
+"LowLevelPhysics2D.PhysicsWorld.SimulateBatch",936,0.00502,0.01310
+"PreUpdate.Physics2DUpdate",936,0.00476,0.00830
+"Profiler.CollectPhysicsStats",391,0.00444,0.01440
+"LowLevelPhysics2D.PhysicsWorld.Simulate",391,0.00423,0.01370
+"Animators.PrepareSecondPass",936,0.00419,0.00640
+"PreLateUpdate.Physics2DLateUpdate",936,0.00382,0.00550
+"Physics.CheckSphere",936,0.00378,0.00470
+"GullyVerse.Cricket.BallSimulation",936,0.00338,0.00540
+"Animators.WriteProperties",936,0.00317,0.00460
+"Animator.ApplyOnAnimatorMove",936,0.00303,0.00430
+"PreUpdate.PhysicsUpdate",936,0.00281,0.00510
+"PostLateUpdate.PhysicsSkinnedClothBeginUpdate",936,0.00259,0.00350
+"Animator.WriteProperties",936,0.00244,0.00350
+"EarlyUpdate.Physics2DEarlyUpdate",936,0.00188,0.00280
+"LowLevelPhysics2D.PhysicsWorld.PreSimulate",391,0.00168,0.00710
+"Physics.RunSimulationStage",391,0.00145,0.00490
+"AnimationClipPlayable.EvaluateClip",342,0.00138,0.00680
+"Physics.Simulate",391,0.00135,0.00440
+"Physics2D.CollectProfileInfo",936,0.00133,0.00190
+"LowLevelPhysics2D.PhysicsWorld.Transform.WriteTweens",936,0.00130,0.00190
+"Physics2D.Simulate",391,0.00098,0.00330
+"Physics.Interpolation",936,0.00090,0.00140
+"Physics2D.GetRayIntersection",936,0.00082,0.00150
+"PreLateUpdate.LegacyAnimationUpdate",936,0.00074,0.00110
+"UnityEngine.Physics2DModule.dll!UnityEngine.LowLevelPhysics2D::PhysicsEvents.InvokePreSimulate() [Invoke]",391,0.00073,0.00330
+"Animators.FireAnimationEventsAndBehaviours",936,0.00071,0.00110
+"PostLateUpdate.PhysicsSkinnedClothFinishUpdate",936,0.00054,0.00090
+"LowLevelPhysics2D.PhysicsWorld.PostSimulate",391,0.00053,0.00180
+"Animator.PrepareAnimationEvents",342,0.00045,0.00200
+"Physics2D.SyncTransformChanges",391,0.00043,0.00160
+"FixedUpdate.PhysicsClothFixedUpdate",391,0.00032,0.00110
+"LowLevelPhysics2D.PhysicsWorld.WriteTransformTweens",936,0.00026,0.00040
+"UnityEngine.Physics2DModule.dll!UnityEngine.LowLevelPhysics2D::PhysicsEvents.InvokePostSimulate() [Invoke]",391,0.00024,0.00080
+"FixedUpdate.LegacyFixedAnimationUpdate",391,0.00024,0.00080
+"Physics2D.SyncRigidbodyTransformChanges",391,0.00020,0.00070
+"FixedUpdate.DirectorFixedUpdatePostPhysics",391,0.00017,0.00100
+"Physics.CalculateChangedBodyTransforms",391,0.00016,0.00060
+"PreLateUpdate.PhysicsLateUpdate",936,0.00016,0.00030
+"Physics2D.SyncColliderTransformChanges",391,0.00016,0.00060
+"Physics.WriteRigidbodyPoses",391,0.00003,0.00010
+"Physics.WriteColliderPoses",391,0.00003,0.00010
+"Physics Used Memory",936,0.00000,0.00000
+"Physics Queries",936,0.00000,0.00000
+"Physics Used Memory (2D)",936,0.00000,0.00000
+"AnimationClip Memory",936,0.00000,0.00000
+"AnimationClip Count",936,0.00000,0.00000

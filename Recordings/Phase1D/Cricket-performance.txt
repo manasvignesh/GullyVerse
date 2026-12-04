@@ -1,0 +1,16 @@
+Scope: rendered Neem Gali cricket windup, ball in play, and delivery result
+GPU: Intel(R) Graphics
+Graphics API: Direct3D11
+Resolution: 1280x720
+Frame cap: 120, VSync 0
+Frames: 5288
+Average FPS: 116.13
+P50 frame ms: 8.34
+P95 frame ms: 8.62
+P99 frame ms: 9.55
+Mean draw calls: 90.88
+Mean triangles: 240846
+Peak Unity allocated bytes: 108086188
+Managed ball solver total ms: 13.997
+Managed Humanoid cricket IK total ms: 177.275
+Solver and IK totals include active match ready intervals. IK timings measure scripted goal submission and exclude Unity's native Animator evaluation.
