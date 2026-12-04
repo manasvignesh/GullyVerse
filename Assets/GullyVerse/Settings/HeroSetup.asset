@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 88bc8b6f20414423917176bd89d488d1, type: 3}
+  m_Name: HeroSetup
+  m_EditorClassIdentifier: Assembly-CSharp-Editor::GullyVerse.Editor.CharacterSetup
+  heroPrefab: {fileID: 0}
+  idle: {fileID: 7994627924475153551, guid: 79e243ff09994f5ebf5e1d55b3792164, type: 3}
+  walk: {fileID: -7003542030617561338, guid: 79e243ff09994f5ebf5e1d55b3792164, type: 3}
+  run: {fileID: -8815886378510225334, guid: 79e243ff09994f5ebf5e1d55b3792164, type: 3}
+  sprint: {fileID: -4950333804767787469, guid: 79e243ff09994f5ebf5e1d55b3792164, type: 3}
+  jump: {fileID: -1862932125039169580, guid: 79e243ff09994f5ebf5e1d55b3792164, type: 3}
+  airborne: {fileID: -3659967873887649963, guid: 79e243ff09994f5ebf5e1d55b3792164, type: 3}
+  land: {fileID: 4832780573735333345, guid: 79e243ff09994f5ebf5e1d55b3792164, type: 3}
+  wave: {fileID: -272373041619070359, guid: 4b1827b398a24506bc9aa9192cc15f79, type: 3}
+  interaction: {fileID: -2328835098782832033, guid: 79e243ff09994f5ebf5e1d55b3792164, type: 3}
+  walkClipMetersPerSecond: 1.45
+  runClipMetersPerSecond: 3.35
+  sprintClipMetersPerSecond: 5.1

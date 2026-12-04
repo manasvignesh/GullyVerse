@@ -1,0 +1,66 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.Build.Reporting;
+using UnityEngine;
+
+namespace GullyVerse.Editor
+{
+    public static class CricketDevelopment
+    {
+        private const string NeemGali = "Assets/GullyVerse/Scenes/NeemGali.unity";
+
+        [MenuItem("GullyVerse/Phase 1C/Build Windows")]
+        public static void BuildWindows() => Build(BuildTarget.StandaloneWindows64,"Builds/Windows/Phase1C/GullyVerse.exe");
+
+        [MenuItem("GullyVerse/Phase 1C/Build Android APK")]
+        public static void BuildAndroid() => BuildAndroid("Builds/Android/GullyVerse-Phase1C.apk",false);
+
+        [MenuItem("GullyVerse/Phase 1D/Build Windows")]
+        public static void BuildStreetWindows() => Build(BuildTarget.StandaloneWindows64,"Builds/Windows/Phase1D/GullyVerse.exe");
+
+        [MenuItem("GullyVerse/Phase 1D/Build Android APK")]
+        public static void BuildStreetAndroid() => BuildAndroid("Builds/Android/GullyVerse-Phase1D.apk",true);
+
+        private static void BuildAndroid(string output,bool street)
+        {
+            bool bundle = EditorUserBuildSettings.buildAppBundle;
+            bool strip = PlayerSettings.stripEngineCode;
+            var mode = PlayerSettings.GetIl2CppCodeGeneration(NamedBuildTarget.Android);
+            try
+            {
+                EditorUserBuildSettings.buildAppBundle = false;
+                string[] arguments = Environment.GetCommandLineArgs();
+                if (street)
+                    PlayerSettings.stripEngineCode = true;
+                else if (Array.IndexOf(arguments,"-cricketUnstrippedDev") >= 0)
+                    PlayerSettings.stripEngineCode = false;
+                else if (Array.IndexOf(arguments,"-cricketProbeEngineStrip") >= 0)
+                    PlayerSettings.stripEngineCode = true;
+                PlayerSettings.SetIl2CppCodeGeneration(NamedBuildTarget.Android,Il2CppCodeGeneration.OptimizeSize);
+                Build(BuildTarget.Android,output);
+            }
+            finally
+            {
+                PlayerSettings.stripEngineCode = strip;
+                EditorUserBuildSettings.buildAppBundle = bundle;
+                PlayerSettings.SetIl2CppCodeGeneration(NamedBuildTarget.Android,mode);
+            }
+        }
+
+        private static void Build(BuildTarget target, string path)
+        {
+            if (EditorUserBuildSettings.activeBuildTarget != target)
+                throw new InvalidOperationException($"Switch the active project build target to {target}.");
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = new[] {NeemGali}, target = target, locationPathName = path, options = BuildOptions.Development
+            });
+            if (report.summary.result != BuildResult.Succeeded)
+                throw new InvalidOperationException($"Cricket build for {target} failed.");
+            Debug.Log($"Cricket {target} build succeeded: {path}");
+        }
+    }
+}
