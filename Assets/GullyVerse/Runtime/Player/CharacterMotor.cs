@@ -27,6 +27,7 @@ namespace GullyVerse
         private float groundTime = float.NegativeInfinity;
         private float jumpPressedTime = float.NegativeInfinity;
         private bool jumpedSinceGrounded;
+        internal bool ServerDriven { get; set; }
 
         public bool Grounded { get; private set; }
         public bool JumpedThisFrame { get; private set; }
@@ -55,23 +56,25 @@ namespace GullyVerse
 
         private void Update()
         {
+            if (ServerDriven) return;
+            bool inspecting = view != null && view.IsInspecting;
+            Move(inspecting ? Vector2.zero : input.Movement, view != null ? view.Yaw : 0f,
+                input.Walk,input.Sprint,input.Jump,inspecting,Time.time,Time.deltaTime);
+        }
+
+        internal void Move(Vector2 stick,float heading,bool walk,bool sprint,bool jump,bool inspecting,float now,float dt)
+        {
             JumpedThisFrame = false;
             LandedThisFrame = false;
-            float dt = Time.deltaTime;
-            if (dt <= 0f)
-                return;
-
-            bool inspecting = view != null && view.IsInspecting;
-            float now = Time.time;
+            if (dt <= 0f) return;
             if (inspecting)
                 jumpPressedTime = float.NegativeInfinity;
-            else if (input.Jump)
+            else if (jump)
                 jumpPressedTime = now;
 
-            Vector2 stick = inspecting ? Vector2.zero : input.Movement;
             float magnitude = stick.magnitude;
-            float topSpeed = input.Walk ? walkSpeed : input.Sprint ? sprintSpeed : runSpeed;
-            Vector3 direction = Quaternion.Euler(0f, view != null ? view.Yaw : 0f, 0f) * new Vector3(stick.x, 0f, stick.y);
+            float topSpeed = walk ? walkSpeed : sprint ? sprintSpeed : runSpeed;
+            Vector3 direction = Quaternion.Euler(0f,heading,0f) * new Vector3(stick.x, 0f, stick.y);
             Vector3 targetVelocity = direction * topSpeed;
             float changeRate = magnitude <= 0f || planarVelocity.sqrMagnitude > targetVelocity.sqrMagnitude
                 ? deceleration : acceleration;

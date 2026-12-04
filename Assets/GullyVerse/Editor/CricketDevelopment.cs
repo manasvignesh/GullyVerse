@@ -23,6 +23,21 @@ namespace GullyVerse.Editor
         [MenuItem("GullyVerse/Phase 1D/Build Android APK")]
         public static void BuildStreetAndroid() => BuildAndroid("Builds/Android/GullyVerse-Phase1D.apk",true);
 
+        [MenuItem("GullyVerse/Phase 1E/Build Windows")]
+        public static void BuildLanWindows() => Build(BuildTarget.StandaloneWindows64,"Builds/Windows/Phase1E/GullyVerse.exe");
+
+        [MenuItem("GullyVerse/Phase 1E/Build Android APK")]
+        public static void BuildLanAndroid()
+        {
+            bool previous = PlayerSettings.Android.forceInternetPermission;
+            try
+            {
+                PlayerSettings.Android.forceInternetPermission = true;
+                BuildAndroid("Builds/Android/GullyVerse-Phase1E.apk",true);
+            }
+            finally { PlayerSettings.Android.forceInternetPermission = previous; }
+        }
+
         private static void BuildAndroid(string output,bool street)
         {
             bool bundle = EditorUserBuildSettings.buildAppBundle;

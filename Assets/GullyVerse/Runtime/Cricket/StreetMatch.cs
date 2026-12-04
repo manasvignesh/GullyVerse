@@ -11,7 +11,12 @@ namespace GullyVerse.Cricket
         public int Overs { get; }
         public int WicketLimit { get; }
         public StreetOptions Options { get; }
-        public bool FirstHuman { get; }
+        public int FirstTeamId { get; }
+        public int SecondTeamId { get; }
+        public int BattingTeamId => Innings == 0 ? FirstTeamId : SecondTeamId;
+        public int WinningTeamId { get; private set; }
+        public bool Finished { get; private set; }
+        public bool FirstHuman => FirstTeamId == 1;
         public bool HumanBatting => Innings == 0 ? FirstHuman : !FirstHuman;
         public int Innings { get; private set; }
         public int Runs { get; private set; }
@@ -23,22 +28,29 @@ namespace GullyVerse.Cricket
         public int Target => Innings == 1 ? FirstInnings + 1 : 0;
         public int Delivery { get; private set; }
         public bool DeliveryOpen { get; private set; }
-        public MatchResult Result { get; private set; }
+        public MatchResult Result => !Finished ? MatchResult.InProgress : WinningTeamId == 0 ? MatchResult.Tied :
+            WinningTeamId == 1 ? MatchResult.Won : MatchResult.Lost;
 
         public StreetMatch(int overs = 1, int wickets = 2)
             : this(new StreetOptions { overs = overs, wickets = wickets },true) { }
 
         public StreetMatch(StreetOptions options, bool firstHuman)
+            : this(options, firstHuman ? 1 : 2, firstHuman ? 2 : 1) { }
+
+        public StreetMatch(StreetOptions options, int firstTeamId, int secondTeamId)
         {
+            if (firstTeamId <= 0 || secondTeamId <= 0 || firstTeamId == secondTeamId)
+                throw new ArgumentException("An innings requires two distinct team IDs.");
             Options = options.Validated();
             Overs = Options.overs;
             WicketLimit = Options.EffectiveWickets;
-            FirstHuman = firstHuman;
+            FirstTeamId = firstTeamId;
+            SecondTeamId = secondTeamId;
         }
 
         public int BeginDelivery()
         {
-            if (DeliveryOpen || Result != MatchResult.InProgress)
+            if (DeliveryOpen || Finished)
                 return 0;
             DeliveryOpen = true;
             return ++Delivery;
@@ -71,8 +83,8 @@ namespace GullyVerse.Cricket
             }
             else if (Innings == 1 && (exhausted || Runs >= Target))
             {
-                Result = Runs == FirstInnings ? MatchResult.Tied :
-                    (Runs >= Target) == HumanBatting ? MatchResult.Won : MatchResult.Lost;
+                Finished = true;
+                WinningTeamId = Runs == FirstInnings ? 0 : Runs >= Target ? SecondTeamId : FirstTeamId;
             }
             return true;
         }
@@ -81,7 +93,9 @@ namespace GullyVerse.Cricket
         {
             options = Options, firstHuman = FirstHuman, innings = Innings, balls = Balls,
             runs = Runs, wickets = Wickets, firstRuns = FirstInnings, firstWickets = FirstWickets,
-            firstBalls = FirstBalls, delivery = Delivery, deliveryOpen = DeliveryOpen, result = Result
+            firstBalls = FirstBalls, delivery = Delivery, deliveryOpen = DeliveryOpen, result = Result,
+            firstTeamId = FirstTeamId, secondTeamId = SecondTeamId, battingTeamId = BattingTeamId,
+            winningTeamId = WinningTeamId, finished = Finished
         };
     }
 
@@ -92,6 +106,8 @@ namespace GullyVerse.Cricket
         public bool firstHuman;
         public int innings, balls, runs, wickets, firstRuns, firstWickets, firstBalls, delivery;
         public bool deliveryOpen;
+        public int firstTeamId, secondTeamId, battingTeamId, winningTeamId;
+        public bool finished;
         public MatchResult result;
     }
 
