@@ -55,7 +55,7 @@ The final Classic recording shows Defend, Drive and Loft making contact, the thr
 
 An additional Beginner Chalk development run completed 12 legal balls with **Aarav XI 11/0 and Lane XI 7/2**. [Beginner Chalk checks](Recordings/Phase1D/Beginner-Chalk-checks.txt) · [Beginner Chalk result](Recordings/Phase1D/Beginner-Chalk-result.png)
 
-A two-over Expert Terrace development run completed 24 balls with Aarav bowling first. A separate release-player capture shows a loft making direct contact with the designated house and scoring a wicket. Roof and one-tip decisions were verified in the deterministic rule checks. [Expert Terrace match checks](Recordings/Phase1D/Terrace-Expert-checks.txt) · [House dismissal clip](Recordings/Phase1D/Terrace-house-rule.mp4) · [House dismissal screenshot](Recordings/Phase1D/Terrace-house-out.png)
+The two-over Expert Terrace replay completed with **Lane XI 34/1 and Aarav XI 2/3**. Aarav bowled first. Two direct house hits counted as wickets, and a brick-wicket dismissal ended the chase. The replay passed the ordered score-commit, rematch, and exploration return checks. The deterministic checks covered rooftop dead balls and one-tip catches. [Complete Terrace replay](Recordings/Phase1D/Terrace-Gameplay.mp4) · [Expert Terrace replay checks](Recordings/Phase1D/Terrace-release-checks.txt) · [Terrace result](Recordings/Phase1D/Terrace-release-result.png) · [House dismissal clip](Recordings/Phase1D/Terrace-house-rule.mp4) · [House dismissal screenshot](Recordings/Phase1D/Terrace-house-out.png)
 
 The Phase 1D Windows player also passed all **38 original assertions** using the retained Phase 1C gameplay fixture. Default play opens Phase 1D setup. [Phase 1C regression results](Recordings/Phase1D/Phase1C-regression-checks.txt)
 

@@ -1,0 +1,110 @@
+PASS  Fresh match
+PASS  Open delivery prevents duplicate delivery and stale event scoring
+PASS  Four scores once and costs one legal ball
+PASS  Six legal deliveries end the over and set target
+PASS  Chase ends immediately when target is reached
+PASS  Wicket limit ends inning
+PASS  Equal scores after final wicket tie the match
+PASS  Regulation delivery bounces once into the hitting lane, first at x=32.47
+PASS  Swept wicket intercepts a fast ball crossing the whole wicket thickness in one tick
+PASS  Wicket emits once
+PASS  Timing changes strike pace and elevation
+PASS  Shot direction changes physical exit heading
+PASS  Swept blade intercepts a fast delivery and changes its physical velocity
+PASS  Aerial boundary scores six once and containment walls deflect it
+PASS  Low rolling ball stops inside the environment
+PASS  Street block, ground drive and loft have distinct pace and elevation
+PASS  Street placement reflects the direction selected on both sides
+PASS  Late contact has a stable timing classification
+PASS  Good contact has a stable timing classification
+PASS  Perfect contact has a stable timing classification
+PASS  Early contact has a stable timing classification
+PASS  Timing and selected power alter the same delivery without randomness
+PASS  Full ball bounces at its marked length, x=34.44
+PASS  Good ball bounces at its marked length, x=32.12
+PASS  Short ball bounces at its marked length, x=29.47
+PASS  Bowling pace changes speed independently of selected length
+PASS  School wall counts four and clearing it on the full counts six
+PASS  Designated house distinguishes direct dismissal from a bounced four
+PASS  Only the Terrace preset converts roof contact to a dead ball
+PASS  Catch rules distinguish full, one-tip and grounded pickups
+PASS  Fielder collection needs reaction time and a reachable height and distance
+PASS  Difficulty changes reaction, run speed, bowling pace, contact timing and pressure strategy
+PASS  Match options validate ranges and Terrace adds the last batter
+PASS  Actions reject wrong delivery and role
+PASS  Actions reject nonfinite input
+PASS  Actions reject out-of-range input
+PASS  House out is a legal counted wicket and changes correctly to a human chase
+PASS  Aarav wins when reaching the target after choosing to bowl first
+PASS  Authoritative score snapshot round trips through JSON
+PASS  Walked to x=0.0, z=4.0
+PASS  Walked to x=21.0, z=3.2
+PASS  Exploration still reaches the existing cricket site
+PASS  Pitch interaction opens match setup in the neighbourhood scene
+PASS  Setup starts Terrace/Expert in the selected batting order
+PASS  Two-over Terrace match enables last-batter wicket and fixed ball camera
+PASS  Length selector and rightward touch aim update the real bounce marker
+INPUT  Delivery 1: Bowl, Legacy/Full, line=-0.36, power=0.62
+INPUT  Delivery 1: Swing, Drive/Legacy, line=0.00, power=0.79
+PLAY  Delivery 1: Four, timing Perfect
+PASS  Street match pauses through its touchscreen control
+INPUT  Delivery 2: Bowl, Legacy/Good, line=-0.36, power=0.78
+INPUT  Delivery 2: Swing, Drive/Legacy, line=0.62, power=0.79
+PLAY  Delivery 2: WallFour, timing Perfect
+INPUT  Delivery 3: Bowl, Legacy/Short, line=-0.36, power=0.62
+INPUT  Delivery 3: Swing, Drive/Legacy, line=-0.31, power=0.79
+PLAY  Delivery 3: Runs (3), timing Good
+INPUT  Delivery 4: Bowl, Legacy/Full, line=-0.36, power=0.78
+INPUT  Delivery 4: Swing, Loft/Legacy, line=0.31, power=0.79
+PLAY  Delivery 4: Caught, timing Good
+INPUT  Delivery 5: Bowl, Legacy/Good, line=-0.36, power=0.62
+INPUT  Delivery 5: Swing, Drive/Legacy, line=-0.62, power=0.79
+PLAY  Delivery 5: Four, timing Perfect
+INPUT  Delivery 6: Bowl, Legacy/Short, line=-0.36, power=0.78
+INPUT  Delivery 6: Swing, Drive/Legacy, line=0.00, power=0.79
+PLAY  Delivery 6: Runs (2), timing Good
+INPUT  Delivery 7: Bowl, Legacy/Full, line=-0.36, power=0.62
+INPUT  Delivery 7: Swing, Drive/Legacy, line=0.62, power=0.79
+PLAY  Delivery 7: Runs (1), timing Perfect
+INPUT  Delivery 8: Bowl, Legacy/Good, line=-0.36, power=0.78
+INPUT  Delivery 8: Swing, Loft/Legacy, line=-0.31, power=0.79
+PLAY  Delivery 8: Four, timing Perfect
+INPUT  Delivery 9: Bowl, Legacy/Short, line=-0.36, power=0.62
+INPUT  Delivery 9: Swing, Drive/Legacy, line=0.31, power=0.79
+PLAY  Delivery 9: Runs (1), timing Good
+INPUT  Delivery 10: Bowl, Legacy/Full, line=-0.36, power=0.78
+INPUT  Delivery 10: Swing, Drive/Legacy, line=-0.62, power=0.79
+PLAY  Delivery 10: Runs (3), timing Good
+INPUT  Delivery 11: Bowl, Legacy/Good, line=-0.36, power=0.62
+INPUT  Delivery 11: Swing, Drive/Legacy, line=0.00, power=0.79
+PLAY  Delivery 11: Four, timing Perfect
+INPUT  Delivery 12: Bowl, Legacy/Short, line=-0.36, power=0.78
+INPUT  Delivery 12: Swing, Loft/Legacy, line=0.62, power=0.79
+PLAY  Delivery 12: WallFour, timing Good
+PASS  Street chase tracks the target correctly
+PASS  Aarav remains upright in the batting stance after Humanoid IK
+INPUT  Delivery 13: Bowl, Legacy/Short, line=0.27, power=0.82
+PASS  The live session rejects stale or wrong-role commands before mutating the match
+INPUT  Delivery 13: Swing, Defend/Legacy, line=0.00, power=0.66
+PASS  Defend contact preserves an upright Humanoid torso
+PLAY  Delivery 13: Runs (1), timing Perfect
+INPUT  Delivery 14: Bowl, Legacy/Full, line=-0.27, power=0.91
+INPUT  Delivery 14: Swing, Drive/Legacy, line=0.42, power=0.66
+PASS  Drive contact preserves an upright Humanoid torso
+PLAY  Delivery 14: Runs (1), timing Perfect
+INPUT  Delivery 15: Bowl, Legacy/Good, line=0.00, power=0.73
+INPUT  Delivery 15: Swing, Loft/Legacy, line=-1.00, power=0.98
+PASS  Loft contact preserves an upright Humanoid torso
+PLAY  Delivery 15: HouseOut, timing Perfect
+INPUT  Delivery 16: Bowl, Legacy/Short, line=0.27, power=0.82
+INPUT  Delivery 16: Swing, Loft/Legacy, line=-1.00, power=1.00
+PLAY  Delivery 16: HouseOut, timing Perfect
+INPUT  Delivery 17: Bowl, Legacy/Full, line=-0.27, power=0.91
+PLAY  Delivery 17: Bowled, timing None
+PASS  Complete street match 34/1 to 2/3: Lost
+PASS  Street deliveries and ordered single score commits agree
+PASS  Observed 16 contacts, 49 bounces, 1 brick impacts and 4 street rulings. Release offset 0.032 m
+SUMMARY  Pickups 6, human contact styles Defend, Drive, Loft, human lengths Full, Good, Short
+PASS  Rematch preserves settings and order with a cleared score
+PASS  Street exit restores the exploration camera, control and entry position
+PASS  Walked to x=19.0, z=3.2
