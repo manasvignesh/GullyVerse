@@ -1,13 +1,13 @@
 # GullyVerse Phase 1E.1 validation
 
-The starting point is 86ec264 on codex/phase-1e. The Windows and Android validation builds use LAN protocol version 2. Use validation builds on every device in the same room. The original Phase 1E builds remain available for the bandwidth comparison.
+The starting point is 86ec264 on codex/phase-1e. The Windows and Android validation builds use LAN protocol version 2. Use validation builds on every device in the same room. The preserved Phase 1E binaries provide the version 1 comparison. Rebuilding version 1 requires the baseline commit.
 
 ## Host a private room
 
 1. Put both devices on the same trusted home or test network. An isolated guest Wi-Fi, mobile hotspot with client isolation, or a VPN adapter may prevent peer connections. Use a known private network.
 2. On the Windows host, run **Start-GullyVerse-LAN.cmd** from the project folder. Select the active Wi-Fi or Ethernet adapter's private IPv4 address, then **Start server**. Select loopback for testing on that PC alone.
 3. Wait for the launcher to show **Listening on**. Give the testers the displayed address and TCP port. The launcher also shows connected seats, seats waiting to reconnect and the server log.
-4. Open the Windows validation player from **Builds/Windows/Phase1E-Validation** with its data folder alongside the executable. In **Private LAN**, enter an optional guest name, the host address and port, and select **Create room**. Share the room code that appears in the panel.
+4. Open the Windows validation player from **Builds/Windows/Phase1E-Validation**. Copy the entire folder to each Windows tester. In **Private LAN**, enter an optional guest name, the host address and port, and select **Create room**. Share the room code that appears in the panel.
 5. Each guest opens **Private LAN**, enters a different guest name and the same address, port and code, then selects **Join room**. Verification starts when the renderer appears in Neem Gali and the launcher shows the expected connected count.
 6. Select **Stop server** in the launcher after the run. The headless player closes its listener, notifies connected players, releases its sockets and exits. Closing the launcher while a server is running follows the same path. A new process starts an empty room.
 
@@ -64,7 +64,7 @@ adb shell dumpsys thermalservice > android-thermal-end.txt
 adb logcat -d -s Unity > android-unity.txt
 ~~~
 
-Record model, Android version, refresh rate, charging state, touch controls, join success, role changes, score agreement, reconnect and haptic response after ball outcomes. Record total PSS and thermal status at the start and end. Use the game's surface layer in the SurfaceFlinger report. Compute p50, p90 and p99 frame intervals by accumulating the present-to-present histogram counts to their respective percentiles. Record an early and a late sample to identify sustained thermal effects. If the handset omits those stats or requires different tooling, record that limitation alongside the evidence. [Android game frame-rate measurement](https://developer.android.com/games/optimize/framerate)
+Record model, Android version, refresh rate, charging state, touch controls, join success, role changes, score agreement, reconnect and haptic response after a boundary or wicket. Record total PSS and thermal status at the start and end. Use the game's surface layer in the SurfaceFlinger report. Compute p50, p90 and p99 frame intervals by accumulating the present-to-present histogram counts to their respective percentiles. Record an early and a late sample to identify sustained thermal effects. If the handset omits those stats or requires different tooling, record that limitation alongside the evidence. [Android game frame-rate measurement](https://developer.android.com/games/optimize/framerate)
 
 ## Timing and diagnostics
 
@@ -86,4 +86,33 @@ The fixed-frequency snapshot stream remains 15 Hz. Dedicated movement and snapsh
 
 ## Verification and acceptance
 
-The Windows validation player and Android ARM64 APK are local build products. Launcher, network, regression and device outcomes are recorded separately below. The phase remains open until two people complete the checklist on separate devices and a physical Android handset produces the recorded acceptance measurements. No paid infrastructure or software is required for this pass.
+The launcher opened as a Windows form. Its process-control check accepted TCP connections to both loopback and the selected private interface from the host itself and exited gracefully. The Windows UI inspection helper failed during initialization with `failed to write kernel assets: The system cannot find the path specified. (os error 3)`, so button-by-button inspection remains part of the manual playtest. The Windows build compiled, and the Android build verified as ARM64 with INTERNET permission and APK Signature Scheme v2. ADB listed no connected handset. Offline Windows gameplay passed all 38 Phase 1C and 61 Phase 1D Classic assertions. [Launcher results](Recordings/Phase1E-Validation/Launcher.txt) · [Android package check](Recordings/Phase1E-Validation/Android-package.txt) · [Phase 1C](Recordings/Phase1E-Validation/Phase1C-regression.txt) · [Phase 1D](Recordings/Phase1E-Validation/Phase1D-regression.txt)
+
+### Automated cricket and timing
+
+All three scenarios completed a Classic match with independent TCP peers, with a genuine simulated bat contact, identical committed scores and no duplicate delivery outcomes. The moderate scenario used a rendered Unity spectator and checked that a non-owner could not remove another guest and an invalid reconnect credential could not take over the reserved seat. Both cricket roles used scripted inputs throughout these checks. [Loopback](Recordings/Phase1E-Validation/Loopback.txt) · [Moderate delay](Recordings/Phase1E-Validation/Moderate-spectator.txt) · [Higher delay](Recordings/Phase1E-Validation/Impaired.txt) · [Server events](Recordings/Phase1E-Validation/Server.txt) · [Unity spectator](Recordings/Phase1E-Validation/Cricket-spectator.png)
+
+| Batting peer | Measured probe RTT | Sample swing acknowledgement | Result |
+| --- | ---: | ---: | --- |
+| Loopback | 17 ms | 16 ms | Four |
+| 18–36 ms added delay in each direction, with jitter and 6% ordinary application record drops | 67–100 ms | 107 ms | Three runs |
+| 65–95 ms added delay in each direction, with jitter and 6% ordinary application record drops | 150–200 ms | 203 ms | Four |
+
+Acknowledgements are individual command-to-response samples, so they include test polling and do not represent a latency percentile. The different shot results show that the compensation kept batting playable in these scripted cases. They do not establish equal outcomes or human-perceived fairness under different network conditions.
+
+### Bandwidth and presentation diagnostics
+
+Both baseline and validation samples used visible Windows players at 800 × 450 with a separate headless server on the same workstation. The table compares ten-second steady-roster windows at 15 snapshots per second. Values are decimal kB/s per player and include JSON framing.
+
+| Session | Server → client before | Server → client after | Client → server before | Client → server after |
+| --- | ---: | ---: | ---: | ---: |
+| Two clients | 27.0 | 18.3 | 28.7 | 3.85 |
+| Four clients | 32.8 | 24.0 | 28.7 | 3.89 |
+
+At four players this reduced downstream bytes about 27% and upstream bytes about 86%. The rendered client measured 1,102–1,488 bytes per exploration snapshot and 1,781 bytes in its sampled live match. Rendered explorer samples reported 17–33 ms probe RTT, 17–50 ms movement acknowledgement and about 14–25 ms warm snapshot delay, with higher startup estimates. The scripted explorers reported 7–9 initial movement corrections while their automated input moved the server actor ahead of their local motor. The match spectator logged zero movement snaps and 25 large ball-discrepancy indicators by its first ten-second telemetry report, including normal interpolation lag. Physical-client frame pacing and correction rates remain to be measured.
+
+The headless server used 4.80 CPU seconds over a 62.9-second scenario (about 7.6% of one logical CPU) and ended at a 178.8 MiB working set. The four rendered clients each used about 377–395 MiB and sampled 16.7–19.1 ms frame times on this workstation. [Baseline Windows samples](Recordings/Phase1E/Windows-render-metrics.txt) · [Validation Windows samples](Recordings/Phase1E-Validation/Windows-render-metrics.txt) · [Spectator position telemetry](Recordings/Phase1E-Validation/Spectator-client.txt) · [Server resources](Recordings/Phase1E-Validation/Server-resources.txt) · [Four Windows clients](Recordings/Phase1E-Validation/Four-clients.png)
+
+### Remaining manual acceptance
+
+Phase 1E stays open. Complete one human Windows-to-Windows match on separate devices, repeat with a physical Android handset, and attach the handset's sustained frame, memory, thermal and haptic results. Complete the four-device run when testers are available. No paid infrastructure or software was used.

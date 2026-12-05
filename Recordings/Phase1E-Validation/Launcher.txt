@@ -1,0 +1,3 @@
+PASS launcher accepted a TCP connection on its loopback interface and stopped gracefully.
+PASS launcher accepted a TCP connection on its private IPv4 interface and stopped gracefully.
+Launcher visual form process opened successfully under Windows PowerShell.

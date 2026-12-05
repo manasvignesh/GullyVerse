@@ -1,4 +1,4 @@
-param([switch]$Smoke,[int]$Port=27461)
+param([switch]$Smoke,[int]$Port=27461,[string]$BindAddress='127.0.0.1')
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $exe = Join-Path $root 'Builds/Windows/Phase1E-Validation/GullyVerse.exe'
@@ -25,7 +25,7 @@ function Stop-LanServer($Server) {
 }
 
 if ($Smoke) {
-    $server = Start-LanServer '127.0.0.1' $Port
+    $server = Start-LanServer $BindAddress $Port
     try {
         $deadline = (Get-Date).AddSeconds(25)
         do {
@@ -34,11 +34,13 @@ if ($Smoke) {
             $ready = Read-LanLog $server | Where-Object { $_ -match '^LAN listening ' }
         } until ($ready -or (Get-Date) -gt $deadline)
         if (!$ready) { throw "Server startup timed out. See $($server.Log)" }
-        Write-Output $ready
+        $probe = New-Object Net.Sockets.TcpClient
+        try { $probe.Connect($BindAddress,$Port) } finally { $probe.Dispose() }
         Stop-LanServer $server
         if (!$server.Process.WaitForExit(10000) -or $server.Process.ExitCode -ne 0) { throw "Graceful stop failed. See $($server.Log)" }
         if (!(Read-LanLog $server | Where-Object { $_ -eq 'LAN shutdown complete' })) { throw 'Shutdown marker is missing' }
-        Write-Output 'PASS launcher started the loopback server and stopped it gracefully.'
+        $scope = if ([Net.IPAddress]::IsLoopback([Net.IPAddress]::Parse($BindAddress))) { 'loopback' } else { 'private IPv4' }
+        Write-Output "PASS launcher accepted a TCP connection on its $scope interface and stopped gracefully."
     } finally { Stop-LanServer $server }
     return
 }

@@ -1,0 +1,50 @@
+PASS  Fresh match
+PASS  Open delivery prevents duplicate delivery and stale event scoring
+PASS  Four scores once and costs one legal ball
+PASS  Six legal deliveries end the over and set target
+PASS  Chase ends immediately when target is reached
+PASS  Wicket limit ends inning
+PASS  Equal scores after final wicket tie the match
+PASS  Regulation delivery bounces once into the hitting lane, first at x=32.47
+PASS  Swept wicket intercepts a fast ball crossing the whole wicket thickness in one tick
+PASS  Wicket emits once
+PASS  Timing changes strike pace and elevation
+PASS  Shot direction changes physical exit heading
+PASS  Swept blade intercepts a fast delivery and changes its physical velocity
+PASS  Aerial boundary scores six once and containment walls deflect it
+PASS  Low rolling ball stops inside the environment
+PASS  Walked to x=0.0, z=4.0
+PASS  Walked to x=21.0, z=3.2
+PASS  Walk from spawn to the existing school-wall interaction
+PASS  E activates the match and switches from exploration to batting
+PASS  Scene starts a fresh batting innings
+PASS  Blended batting camera is clear of world collision
+PASS  Keyboard sets the batting shot direction
+PASS  Directional batting swipe commits exactly one swing
+PASS  Second input cannot create a duplicate swing
+PLAY  Delivery 1: Six, timing Perfect
+PASS  Touch Pause freezes the match clock and ball simulation
+PASS  Touch Resume restores cricket input
+PLAY  Delivery 2: Bowled, timing TooEarly
+PLAY  Delivery 3: Six, timing Perfect
+PLAY  Delivery 4: Six, timing Perfect
+PLAY  Delivery 5: Six, timing Perfect
+PLAY  Delivery 6: Six, timing Perfect
+PASS  Innings switch sets the chase target from the score
+PASS  Bowling camera moves to a clear view behind the crease
+PASS  Touch drag updates bowling line and power through Input System
+PASS  Rightward bowling drag moves the actual bounce marker right in the bowling camera
+PASS  Touch Bowl starts the delivery animation
+PLAY  Delivery 7: Six, timing Perfect
+PLAY  Delivery 8: Six, timing Perfect
+PLAY  Delivery 9: Bowled, timing Miss
+PLAY  Delivery 10: Six, timing Perfect
+PLAY  Delivery 11: Six, timing Perfect
+PLAY  Delivery 12: Six, timing Late
+PASS  Two-inning match completes through inputs (30 to 30, Tied)
+PASS  Each animation release led to one legal outcome (12 deliveries)
+PASS  Rendered match logged 12 bounces, 10 bat contacts, 10 boundaries, 2 wicket impacts, maximum measured hand release offset 0.032 m
+PASS  Both cricket roles and simulated touch gestures exercised
+PASS  Touch Rematch resets score, roles and delivery counter
+PASS  Touch Exit restores exploration controls, camera and entry position
+PASS  Walked to x=19.0, z=3.2

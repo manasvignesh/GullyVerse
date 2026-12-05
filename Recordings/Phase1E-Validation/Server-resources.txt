@@ -1,0 +1,1 @@
+Elapsed 62.9 s. CPU 4.80 s. Working set 178.8 MiB.

@@ -1,0 +1,5 @@
+LAN client joined seat=5
+LAN client score seat=5 match=1 delivery=1 outcome=Runs
+LAN client metrics rttMs=16.7 moveAckMs=35.1 playAckMs=0.0 snapshotDelayMs=95.4 snapshotBytes=1781 moveCorrections=0 ballCorrections=25 tx=27226 rx=208265
+LAN client score seat=5 match=1 delivery=2 outcome=Bowled
+LAN client score seat=5 match=1 delivery=3 outcome=Bowled

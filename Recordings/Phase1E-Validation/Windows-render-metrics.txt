@@ -1,0 +1,35 @@
+LAN render roster=0 frames=114 ms=43.9 draws=96.1 reservedMiB=212.8
+LAN render roster=0 frames=299 ms=16.8 draws=94.0 reservedMiB=212.8
+LAN client joined seat=1
+LAN client metrics rttMs=16.7 moveAckMs=33.3 playAckMs=0.0 snapshotDelayMs=86.6 snapshotBytes=1116 moveCorrections=9 ballCorrections=0 tx=28521 rx=124090
+LAN render roster=2 frames=301 ms=16.7 draws=87.8 reservedMiB=212.8
+LAN render roster=2 frames=301 ms=16.7 draws=89.0 reservedMiB=212.8
+LAN client metrics rttMs=16.7 moveAckMs=33.4 playAckMs=0.0 snapshotDelayMs=24.6 snapshotBytes=1103 moveCorrections=9 ballCorrections=0 tx=67776 rx=309830
+LAN render roster=2 frames=301 ms=16.7 draws=89.0 reservedMiB=212.8
+LAN client metrics rttMs=16.7 moveAckMs=50.0 playAckMs=0.0 snapshotDelayMs=17.1 snapshotBytes=1488 moveCorrections=9 ballCorrections=0 tx=107031 rx=523813
+LAN render roster=4 frames=301 ms=16.7 draws=91.8 reservedMiB=214.8
+LAN client joined seat=2
+LAN render roster=2 frames=271 ms=18.5 draws=88.6 reservedMiB=212.8
+LAN client metrics rttMs=16.7 moveAckMs=16.5 playAckMs=0.0 snapshotDelayMs=94.3 snapshotBytes=1102 moveCorrections=9 ballCorrections=0 tx=28241 rx=135551
+LAN render roster=2 frames=301 ms=16.7 draws=89.0 reservedMiB=212.8
+LAN render roster=2 frames=301 ms=16.7 draws=89.0 reservedMiB=212.8
+LAN client metrics rttMs=33.3 moveAckMs=50.0 playAckMs=0.0 snapshotDelayMs=13.8 snapshotBytes=1294 moveCorrections=9 ballCorrections=0 tx=67496 rx=324369
+LAN render roster=4 frames=301 ms=16.7 draws=91.8 reservedMiB=214.8
+LAN client joined seat=3
+LAN client metrics rttMs=16.7 moveAckMs=33.3 playAckMs=0.0 snapshotDelayMs=106.7 snapshotBytes=1488 moveCorrections=7 ballCorrections=0 tx=28241 rx=161583
+LAN render roster=4 frames=301 ms=16.7 draws=91.0 reservedMiB=212.8
+LAN client joined seat=4
+LAN render roster=4 frames=262 ms=19.1 draws=92.3 reservedMiB=212.8
+offline 20261205-102811-offline.log PID 24124: 353.0 MiB working set, 3.61 CPU seconds since startup
+two 20261205-102811-server.log PID 27740: 169.7 MiB working set, 1.70 CPU seconds since startup
+two 20261205-102811-client1.log PID 13608: 378.7 MiB working set, 3.88 CPU seconds since startup
+two 20261205-102811-client2.log PID 26704: 375.6 MiB working set, 2.78 CPU seconds since startup
+four 20261205-102811-server.log PID 27740: 173.7 MiB working set, 3.50 CPU seconds since startup
+four 20261205-102811-client1.log PID 13608: 395.2 MiB working set, 10.78 CPU seconds since startup
+four 20261205-102811-client2.log PID 26704: 391.9 MiB working set, 9.62 CPU seconds since startup
+four 20261205-102811-client3.log PID 3856: 382.8 MiB working set, 5.20 CPU seconds since startup
+four 20261205-102811-client4.log PID 13712: 377.1 MiB working set, 3.91 CPU seconds since startup
+LAN metrics tick=600 1:tx=110694,rx=26056,rttTicks=1 2:tx=45024,rx=9551,rttTicks=1
+LAN metrics tick=1200 1:tx=292598,rx=63846,rttTicks=1 2:tx=229821,rx=48746,rttTicks=1
+LAN metrics tick=1800 1:tx=500092,rx=103101,rttTicks=1 2:tx=434422,rx=86536,rttTicks=1 3:tx=139267,rx=25341,rttTicks=1 4:tx=44400,rx=7679,rttTicks=1
+LAN metrics tick=2400 1:tx=741917,rx=142356,rttTicks=1 2:tx=676247,rx=125791,rttTicks=1 3:tx=378199,rx=63131,rttTicks=1 4:tx=281844,rx=45251,rttTicks=1
