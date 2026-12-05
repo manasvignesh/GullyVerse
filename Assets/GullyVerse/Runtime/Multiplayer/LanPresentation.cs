@@ -23,6 +23,7 @@ namespace GullyVerse.Multiplayer
 
         private void LateUpdate()
         {
+            CaptureObserverFrame();
             if (!profiling) return;
             int roster = state?.avatars?.Length ?? 0;
             if (roster != profiledRoster)

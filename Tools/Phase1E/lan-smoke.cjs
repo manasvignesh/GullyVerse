@@ -1,7 +1,8 @@
 const net = require('node:net');
-const { fork } = require('node:child_process');
+const { fork, spawn } = require('node:child_process');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const path = require('node:path');
 const { setTimeout: sleep } = require('node:timers/promises');
 const port = Number(process.argv[2]) || 27461;
 
@@ -56,6 +57,8 @@ if (process.argv[3] === 'peer') {
     const report = [];
     const destination = process.argv[3];
     const impaired = process.argv.includes('--impaired');
+    const captureFlag = process.argv.indexOf('--capture-match');
+    let spectator;
     const log = line => { report.push(line); console.log(line); };
     function peer(label, applyImpairment = false) {
         const child = fork(__filename, [String(port), 'peer', applyImpairment ? 'impaired' : 'normal']);
@@ -117,6 +120,32 @@ if (process.argv[3] === 'peer') {
     const play = (p, match, delivery, kind, properties = {}, tick = p.state.tick) =>
         p.send({ type: 'play', match, tick, action: { delivery, kind, line: 0, power: 0.55, shot: 2, length: 2, ...properties } });
     const reply = (p, type) => wait(() => take(p, type), p.label + ' ' + type);
+
+    async function attachSpectator(d, roster, code) {
+        if (captureFlag < 0) return null;
+        const capture = path.resolve(process.argv[captureFlag + 1]);
+        const spectatorLog = path.join(capture, 'unity-spectator.log');
+        fs.mkdirSync(capture, { recursive: true });
+        fs.rmSync(spectatorLog, { force: true });
+        d.send({ type: 'leave' });
+        await wait(() => roster[0].state?.avatars?.length === 3, 'test seat freed');
+        roster.pop();
+        spectator = spawn(path.resolve('Builds/Windows/Phase1E/GullyVerse.exe'), [
+            '-screen-width', '960', '-screen-height', '540', '-screen-fullscreen', '0', '-force-d3d11',
+            '-job-worker-count', '2', '-gullyObserve', '-gullyWatch', '-gullyPort', String(port),
+            '-gullyJoin', code, '-gullyCapture', path.join(capture, 'match.png'), '-gullyFrames', capture,
+            '-logFile', spectatorLog
+        ], { stdio: 'ignore' });
+        let launchError;
+        spectator.once('error', error => { launchError = error; });
+        await wait(() => {
+            if (launchError) throw launchError;
+            if (spectator.exitCode != null) throw new Error('Unity spectator exited with ' + spectator.exitCode);
+            return roster[0].state?.avatars?.length === 4;
+        }, 'rendered spectator joined', 25000);
+        log('PASS a visible Unity spectator replaced the fourth room seat.');
+        return spectatorLog;
+    }
     async function test() {
         log(impaired ? 'Batting peer impairment: 65–95 ms added per direction, 6% application-level random ordinary movement/snapshot drops. TCP remains ordered.' : 'Loopback TCP without artificial delay.');
         const a = peer('A', impaired);
@@ -155,6 +184,7 @@ if (process.argv[3] === 'peer') {
             await move(b, 'x', 22);
             await wait(() => avatar(c, a.id)?.position.x > 21 && avatar(d, b.id)?.position.x > 21, 'spectators see exploration');
             log('PASS emote, jump, invalid movement rejection, and remote movement into the cricket area.');
+            const spectatorLog = await attachSpectator(d, roster, host.room);
             a.send({ type: 'challenge', target: b.id, options: { overs: 1, wickets: 1, rules: 1, difficulty: 1 } });
             await wait(() => b.state?.challenger === a.id, 'challenge');
             b.send({ type: 'accept' });
@@ -215,7 +245,13 @@ if (process.argv[3] === 'peer') {
             assert.equal(new Set(results).size, 1);
             const authority = a.scores.filter(m => m.match === match).map(m => m.committed.delivery);
             assert.deepEqual(authority, Array.from({ length: authority.length }, (_, index) => index + 1));
-            for (const p of [c, d]) assert.deepEqual(p.scores.filter(m => m.match === match).map(m => m.committed.delivery), authority);
+            for (const p of roster.slice(2)) assert.deepEqual(p.scores.filter(m => m.match === match).map(m => m.committed.delivery), authority);
+            if (spectatorLog) {
+                await wait(() => fs.existsSync(spectatorLog) && authority.every(id =>
+                    fs.readFileSync(spectatorLog, 'utf8').includes('match=' + match + ' delivery=' + id + ' ')),
+                    'visible Unity spectator received each score event');
+                log('PASS the rendered Unity spectator received each authoritative score event.');
+            }
             log('PASS innings role swap and identical final scores; uninterrupted peers saw exactly one event per delivery: ' + authority.join(',') + '.');
             log('Final scoreboard: ' + results[0]);
             const before = avatar(c, a.id).position;
@@ -224,8 +260,11 @@ if (process.argv[3] === 'peer') {
             a.send({ type: 'move' });
             a.send({ type: 'rematch', match }); b.send({ type: 'rematch', match });
             await wait(() => roster.every(p => p.state?.match > match), 'rematch');
+            play(b, match, 1, 1);
+            await reply(b, 'rejected');
             log('PASS exploration after result and mutual rematch.');
-            d.send({ type: 'leave' });
+            if (spectator) spectator.kill();
+            else d.send({ type: 'leave' });
             await wait(() => c.state?.avatars?.length === 3, 'spectator departure');
             for (const p of [a, b, c]) p.send({ type: 'leave' });
             await sleep(400);
@@ -236,6 +275,7 @@ if (process.argv[3] === 'peer') {
         } finally { clearInterval(heartbeat); }
     }
     test().catch(error => { log('FAIL ' + error.stack); process.exitCode = 1; }).finally(() => {
+        if (spectator && !spectator.killed) spectator.kill();
         for (const p of children) p.child.kill();
         if (destination) fs.writeFileSync(destination, report.join('\n') + '\n');
     });

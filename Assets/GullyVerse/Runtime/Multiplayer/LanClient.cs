@@ -35,10 +35,13 @@ namespace GullyVerse.Multiplayer
         private string host = "127.0.0.1", port = LanProtocol.Port.ToString(), room = "", token = "";
         private string joinKind, notice = "", lastOutcome = "";
         private StreetOptions options = StreetOptions.Default;
-        private bool observer, captured;
+        private bool observer, captured, autoWatch;
+        private bool previousBackground;
         private int captureRoster = 4;
+        private int capturedFrames;
+        private float nextFrameCapture;
         private float observerTime;
-        private string screenshot, roomFile;
+        private string screenshot, roomFile, frameFolder;
 
         private sealed class Remote
         {
@@ -66,8 +69,13 @@ namespace GullyVerse.Multiplayer
             observer = args.Contains("-gullyObserve");
             screenshot = LanRuntime.Arg(args,"-gullyCapture","");
             if (int.TryParse(LanRuntime.Arg(args,"-gullyCaptureRoster","4"),out int roster)) captureRoster = roster;
-            if (Debug.isDebugBuild && observer) roomFile = LanRuntime.Arg(args,"-gullyRoomFile","");
-            Application.runInBackground = true;
+            if (Debug.isDebugBuild && observer)
+            {
+                autoWatch = args.Contains("-gullyWatch");
+                roomFile = LanRuntime.Arg(args,"-gullyRoomFile","");
+                frameFolder = LanRuntime.Arg(args,"-gullyFrames","");
+                if (!string.IsNullOrEmpty(frameFolder)) Directory.CreateDirectory(frameFolder);
+            }
             Connect(room.Length == 0 ? "create" : "join");
         }
 
@@ -139,6 +147,7 @@ namespace GullyVerse.Multiplayer
             jumped |= input.Jump;
             waved |= input.Wave;
             bool playing = ActiveMatch && (state.batter == seat || state.bowler == seat);
+            if (autoWatch) watching = ActiveMatch && !playing;
             UpdateCameraMode(playing || watching && ActiveMatch,playing);
             if (Time.unscaledTime >= nextMove)
             {
@@ -166,6 +175,11 @@ namespace GullyVerse.Multiplayer
             switch (message.type)
             {
                 case "welcome":
+                    if (seat == 0)
+                    {
+                        previousBackground = Application.runInBackground;
+                        Application.runInBackground = true;
+                    }
                     room = message.room; token = message.token; seat = message.player;
                     reconnectUntil = 0;
                     guide.enabled = false;
@@ -230,7 +244,8 @@ namespace GullyVerse.Multiplayer
         private Vector2 ObserverMovement()
         {
             observerTime += .04f;
-            if (!captured && !string.IsNullOrEmpty(screenshot) && state.avatars?.Length == captureRoster && observerTime > 3f)
+            if (!captured && !string.IsNullOrEmpty(screenshot) && state.avatars?.Length == captureRoster && observerTime > 3f &&
+                (!autoWatch || state.phase == LanCricket.Live && state.ball.x > 28f))
             {
                 ScreenCapture.CaptureScreenshot(screenshot);
                 captured = true;
@@ -240,6 +255,7 @@ namespace GullyVerse.Multiplayer
 
         private void Leave(bool notify)
         {
+            if (seat != 0) Application.runInBackground = previousBackground;
             if (notify)
             {
                 Send(new LanMessage { type = "leave" });
@@ -253,6 +269,15 @@ namespace GullyVerse.Multiplayer
             foreach (Remote actor in actors.Values) Destroy(actor.Root.gameObject);
             actors.Clear();
             DestroyArt();
+        }
+
+        private void CaptureObserverFrame()
+        {
+            if (string.IsNullOrEmpty(frameFolder) || state?.avatars?.Length != captureRoster ||
+                capturedFrames >= 96 || Time.unscaledTime < nextFrameCapture ||
+                autoWatch && capturedFrames == 0 && state.phase != LanCricket.Approach) return;
+            nextFrameCapture = Time.unscaledTime+1f/12f;
+            ScreenCapture.CaptureScreenshot(Path.Combine(frameFolder,$"frame-{capturedFrames++:000}.png"));
         }
 
         private void OnDestroy()
