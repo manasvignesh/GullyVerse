@@ -1,5 +1,7 @@
 # GullyVerse Phase 1E
 
+For current LAN builds, launcher instructions and human testing, see [Phase 1E.1 validation](GullyVerse-Phase-1E-Validation.md). The original builds and measurements below serve as the protocol version 1 baseline.
+
 Approved starting point is `89633d205afe49a7c2c24cc6287af27d2f2bc1f1`. This phase uses a separate branch for review.
 
 ## Networking decision

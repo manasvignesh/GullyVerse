@@ -6,7 +6,6 @@ namespace GullyVerse.Multiplayer
     internal sealed class LanCricket
     {
         public const int Ready = 1, Approach = 2, Live = 3, Between = 4, Finished = 5;
-        private const int RewindLimit = 15;
         private static readonly Vector3 ReleasePoint = new(20.29f,1.27f,3.01f);
         private static readonly Vector3[] Stations = { new(29.7f,.025f,5.08f), new(26f,.025f,1.12f), new(22.7f,.025f,5.22f) };
         private readonly TennisBall ball = new() { Refined = true };
@@ -32,7 +31,7 @@ namespace GullyVerse.Multiplayer
             fielding = new OpponentProfile(options.difficulty);
         }
 
-        public bool Act(int participant,int matchId,CricketAction action,int seenTick,int now)
+    public bool Act(int participant,int matchId,CricketAction action,int swingReference,int now)
         {
             if (matchId != Id) return false;
             if (Phase == Ready && participant == Bowler && action.ValidFor(match.Delivery+1,CricketActionKind.Bowl) &&
@@ -48,10 +47,10 @@ namespace GullyVerse.Multiplayer
             }
             if (Phase != Live || participant != Batter || swingTick != 0 || ball.Hit ||
                 !action.ValidFor(match.Delivery,CricketActionKind.Swing) || action.shot == ShotStyle.Legacy ||
-                seenTick < releaseTick || seenTick > now || now-seenTick > RewindLimit)
+                swingReference > now)
                 return false;
             swing = action;
-            swingTick = seenTick;
+            swingTick = Mathf.Max(releaseTick,swingReference);
             swingLine = Mathf.Clamp((StreetPitch.BounceAim(ReleasePoint,bowl.line,bowl.length).z-StreetPitch.CentreZ),-.42f,.42f);
             // Re-simulate only the unresolved delivery. A committed wicket or score is immutable.
             Launch();
@@ -153,7 +152,7 @@ namespace GullyVerse.Multiplayer
             return true;
         }
 
-        public void Populate(LanMessage message)
+        public void Populate(LanSnapshot message)
         {
             message.match = Id;
             message.phase = Phase;

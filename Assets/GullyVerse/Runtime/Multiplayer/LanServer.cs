@@ -19,6 +19,8 @@ namespace GullyVerse.Multiplayer
         private readonly NeighbourhoodSite pitch;
         private int tick, nextSeat, nextMatch, owner, challenger, challenged, firstReady, secondReady;
         private int matchFirst, matchSecond;
+        private int failedAdmissions, admissionWindow;
+        private int lastOnline = -1, lastReserved = -1;
         private string room;
         private StreetOptions settings;
         private LanCricket cricket;
@@ -29,7 +31,10 @@ namespace GullyVerse.Multiplayer
         {
             public LanWire Wire;
             public Seat Seat;
-            public int Opened, LastMessage, Sequence, Window, Count, Actions;
+            public int Opened, LastMessage, Sequence, Window, Count, Actions, NextProbe, ProbeTick, Attempts;
+            public readonly Queue<int> RoundTrips = new();
+            public string Nonce, CloseReason;
+            public int RoundTrip => RoundTrips.Count == 0 ? 0 : RoundTrips.Min();
         }
 
         private sealed class Seat
@@ -53,10 +58,12 @@ namespace GullyVerse.Multiplayer
         public void Step()
         {
             tick++;
+            if (tick-admissionWindow >= 600) { admissionWindow = tick; failedAdmissions = 0; }
             for (int accepted = 0; accepted < 2 && listener.Pending(); accepted++)
             {
                 TcpClient socket = listener.AcceptTcpClient();
-                if (connections.Count >= 12) { socket.Close(); continue; }
+                if (connections.Count >= 12 || !LanProtocol.TrustedAddress(((IPEndPoint)socket.Client.RemoteEndPoint).Address))
+                { socket.Close(); continue; }
                 connections.Add(new Connection { Wire = new LanWire(socket), Opened = tick, LastMessage = tick });
             }
 
@@ -66,11 +73,22 @@ namespace GullyVerse.Multiplayer
                 for (int packets = 0; packets < 12 && !connection.Wire.Closed && connection.Wire.Receive(out string raw); packets++)
                 {
                     if (tick-connection.Window >= 60) { connection.Window = tick; connection.Count = connection.Actions = 0; }
-                    if (++connection.Count > 70) { connection.Wire.Dispose(); break; }
+                    if (++connection.Count > 70) { Close(connection,"record-rate"); break; }
                     try { Process(connection,JsonUtility.FromJson<LanMessage>(raw)); }
-                    catch (ArgumentException) { connection.Wire.Dispose(); }
+                    catch (ArgumentException) { Close(connection,"malformed-json"); }
                 }
-                if (!connection.Wire.Closed && tick-connection.LastMessage < (connection.Seat == null ? 600 : 420)) continue;
+                if (!connection.Wire.Closed && (connection.Seat == null ? tick-connection.Opened < 300 : tick-connection.LastMessage < 420))
+                {
+                    if (connection.Seat != null && tick >= connection.NextProbe)
+                    {
+                        connection.NextProbe = tick+90;
+                        connection.ProbeTick = tick;
+                        connection.Nonce = Secret(8);
+                        Reply(connection,new LanMessage { type = "ping", nonce = connection.Nonce, tick = tick });
+                    }
+                    continue;
+                }
+                if (!connection.Wire.Closed) connection.CloseReason = connection.Seat == null ? "handshake-timeout" : "idle-timeout";
                 Drop(connection);
                 connections.RemoveAt(i);
             }
@@ -105,15 +123,26 @@ namespace GullyVerse.Multiplayer
                 Debug.Log($"LAN score match={cricket.Id} delivery={outcome.delivery} outcome={outcome.outcome} runs={outcome.score.runs} winner={outcome.score.winningTeamId}");
             }
             if (tick%LanProtocol.SnapshotInterval == 0) Snapshot(paused);
+            int online = seats.Values.Count(seat => seat.Connection != null);
+            if (online != lastOnline || seats.Count-online != lastReserved)
+            {
+                lastOnline = online; lastReserved = seats.Count-online;
+                Debug.Log($"LAN status online={lastOnline} reserved={lastReserved}");
+            }
             if (tick%600 == 0 && seats.Count > 0)
-                Debug.Log($"LAN metrics tick={tick} {string.Join(" ",seats.Values.Where(s => s.Connection != null).Select(s => $"{s.Id}:tx={s.Connection.Wire.SentBytes},rx={s.Connection.Wire.ReceivedBytes}"))}");
+                Debug.Log($"LAN metrics tick={tick} {string.Join(" ",seats.Values.Where(s => s.Connection != null).Select(s => $"{s.Id}:tx={s.Connection.Wire.SentBytes},rx={s.Connection.Wire.ReceivedBytes},rttTicks={s.Connection.RoundTrip}"))}");
         }
 
         private void Process(Connection connection,LanMessage message)
         {
-            if (message == null || message.version != LanProtocol.Version || message.sequence <= connection.Sequence) return;
+            if (message == null) { Close(connection,"empty-record"); return; }
+            if (message.version != LanProtocol.Version)
+            {
+                if (connection.Seat == null) Reply(connection,new LanMessage { type = "error", notice = "Game versions differ. Install the current LAN build on both devices." });
+                return;
+            }
+            if (message.sequence <= connection.Sequence) return;
             connection.Sequence = message.sequence;
-            connection.LastMessage = tick;
             if (connection.Seat == null) { Join(connection,message); return; }
             Seat seat = connection.Seat;
             if (!string.Equals(message.room,room,StringComparison.Ordinal)) return;
@@ -129,12 +158,24 @@ namespace GullyVerse.Multiplayer
                 }
                 seat.Move = message;
                 seat.LastMove = tick;
+                connection.LastMessage = tick;
+                return;
+            }
+            if (message.type == "pong")
+            {
+                if (connection.Nonce == null || !string.Equals(connection.Nonce,message.nonce,StringComparison.Ordinal)) return;
+                connection.Nonce = null;
+                connection.LastMessage = tick;
+                if (connection.RoundTrips.Count == 6) connection.RoundTrips.Dequeue();
+                connection.RoundTrips.Enqueue(tick-connection.ProbeTick);
+                Reply(connection,new LanMessage { type = "clock", tick = tick, delivery = tick-connection.ProbeTick });
                 return;
             }
             if (++connection.Actions > 14) return;
             switch (message.type)
             {
-                case "leave": Remove(seat); connection.Wire.Dispose(); break;
+                case "heartbeat": connection.LastMessage = tick; break;
+                case "leave": Remove(seat); Close(connection,"left"); break;
                 case "challenge":
                     if ((cricket == null || cricket.Phase == LanCricket.Finished) && Eligible(seat.Id) &&
                         message.target != seat.Id && Eligible(message.target))
@@ -157,8 +198,10 @@ namespace GullyVerse.Multiplayer
                     }
                     break;
                 case "play":
+                    int reference = tick-Math.Min(14,connection.RoundTrip+4);
+                    bool timely = message.action.kind != CricketActionKind.Swing || Math.Abs((long)message.tick-reference) <= 6;
                     bool allowed = cricket != null && Online(cricket.Batter) && Online(cricket.Bowler) &&
-                        cricket.Act(seat.Id,message.match,message.action,message.tick,tick);
+                        timely && cricket.Act(seat.Id,message.match,message.action,reference,tick);
                     Reply(connection,new LanMessage { type = allowed ? "accepted" : "rejected", sequence = message.sequence, match = message.match, tick = tick, delivery = message.action.delivery });
                     break;
                 case "rematch":
@@ -170,7 +213,7 @@ namespace GullyVerse.Multiplayer
                 case "remove":
                     if (seat.Id == owner && message.target != owner && seats.TryGetValue(message.target,out var removed))
                     {
-                        removed.Connection?.Wire.Dispose();
+                        if (removed.Connection != null) Close(removed.Connection,"removed");
                         Remove(removed);
                         room = Secret(6);
                         foreach (Seat member in seats.Values)
@@ -182,6 +225,11 @@ namespace GullyVerse.Multiplayer
 
         private void Join(Connection connection,LanMessage message)
         {
+            if (connection.Attempts >= 3 || failedAdmissions >= 24)
+            {
+                Reply(connection,new LanMessage { type = "error", notice = "Join attempts are temporarily limited. Wait a few seconds and retry." });
+                return;
+            }
             if (message.type == "resume" && room != null && message.room == room && !string.IsNullOrEmpty(message.token))
             {
                 Seat returning = seats.Values.FirstOrDefault(s => s.Connection == null && s.Until > tick && s.Token == message.token);
@@ -189,7 +237,12 @@ namespace GullyVerse.Multiplayer
             }
             if (message.type == "create" && room == null) room = Secret(6);
             else if (message.type != "join" || room == null || message.room != room)
-            { Reply(connection,new LanMessage { type = "error", notice = "Room or reconnect code unavailable" }); return; }
+            {
+                connection.Attempts++; failedAdmissions++;
+                Debug.Log($"LAN admission rejected reason={(message.type == "resume" ? "reconnect-credential" : "room-code-or-command")}");
+                Reply(connection,new LanMessage { type = "error", notice = "Room or reconnect code unavailable" });
+                return;
+            }
             if (seats.Count >= LanProtocol.MaxPlayers)
             { Reply(connection,new LanMessage { type = "error", notice = "Room is full" }); return; }
             int slot = Enumerable.Range(0,LanProtocol.MaxPlayers).First(i => seats.Values.All(s => s.Slot != i));
@@ -206,7 +259,7 @@ namespace GullyVerse.Multiplayer
             var motor = root.AddComponent<CharacterMotor>();
             root.GetComponent<CharacterInput>().enabled = false;
             motor.ServerDriven = true;
-            var seat = new Seat { Id = id, Slot = slot, Name = $"Guest {id}", Token = Secret(20), Motor = motor };
+            var seat = new Seat { Id = id, Slot = slot, Name = LanProtocol.GuestName(message.name,id), Token = Secret(20), Motor = motor };
             seats.Add(id,seat);
             if (owner == 0) owner = id;
             Welcome(connection,seat);
@@ -215,9 +268,10 @@ namespace GullyVerse.Multiplayer
         private void Welcome(Connection connection,Seat seat)
         {
             connection.Seat = seat;
+            connection.LastMessage = tick;
             seat.Connection = connection;
             seat.Move = null;
-            Reply(connection,new LanMessage { type = "welcome", player = seat.Id, room = room, token = seat.Token, tick = tick, ball = seat.Motor.transform.position });
+            Reply(connection,new LanMessage { type = "welcome", player = seat.Id, name = seat.Name, room = room, token = seat.Token, tick = tick, ball = seat.Motor.transform.position });
             if (lastCommit.delivery > 0 && cricket != null)
                 Reply(connection,new LanMessage { type = "score", match = cricket.Id, committed = lastCommit });
             Debug.Log($"LAN connected seat={seat.Id} roster={seats.Count}");
@@ -226,9 +280,9 @@ namespace GullyVerse.Multiplayer
         private void Snapshot(bool paused)
         {
             if (room == null) return;
-            var message = new LanMessage
+            var message = new LanSnapshot
             {
-                type = "snapshot", tick = tick, owner = owner, challenger = challenger, target = challenged,
+                tick = tick, owner = owner, challenger = challenger, target = challenged,
                 firstReady = firstReady, secondReady = secondReady, options = settings, paused = paused,
                 avatars = seats.Values.Select(s => new LanAvatar
                 {
@@ -238,7 +292,8 @@ namespace GullyVerse.Multiplayer
                 }).ToArray()
             };
             cricket?.Populate(message);
-            Broadcast(message,true);
+            string json = JsonUtility.ToJson(message);
+            foreach (Seat seat in seats.Values) seat.Connection?.Wire.Send(json,true);
         }
 
         private void StartMatch(int first,int second)
@@ -252,15 +307,14 @@ namespace GullyVerse.Multiplayer
 
         private void Drop(Connection connection)
         {
-            Debug.Log($"LAN disconnected seat={connection.Seat?.Id ?? 0} tx={connection.Wire.SentBytes} rx={connection.Wire.ReceivedBytes}");
+            Debug.Log($"LAN disconnected seat={connection.Seat?.Id ?? 0} reason={connection.CloseReason ?? connection.Wire.CloseReason} tx={connection.Wire.SentBytes} rx={connection.Wire.ReceivedBytes}");
             connection.Wire.Dispose();
             Seat seat = connection.Seat;
             if (seat == null || seat.Connection != connection) return;
             seat.Connection = null;
             seat.Move = null;
-            if (cricket != null && cricket.Phase != LanCricket.Finished && cricket.IsParticipant(seat.Id))
-                seat.Until = tick+ReconnectTicks;
-            else Remove(seat);
+            bool activePlayer = cricket != null && cricket.Phase != LanCricket.Finished && cricket.IsParticipant(seat.Id);
+            seat.Until = tick+(activePlayer ? ReconnectTicks : 8*LanProtocol.TickRate);
         }
 
         private void Remove(Seat seat)
@@ -294,12 +348,24 @@ namespace GullyVerse.Multiplayer
             return BitConverter.ToString(bytes).Replace("-","");
         }
 
-        private void Broadcast(LanMessage message,bool periodic = false)
+        private static void Close(Connection connection,string reason)
+        {
+            connection.CloseReason = reason;
+            connection.Wire.Dispose();
+        }
+
+        public void BeginShutdown()
+        {
+            listener.Stop();
+            Broadcast(new LanMessage { type = "shutdown", notice = "The LAN server stopped. Rejoin when the host starts a new room." });
+        }
+
+        private void Broadcast(LanMessage message)
         {
             message.version = LanProtocol.Version;
             message.room = room;
             string json = JsonUtility.ToJson(message);
-            foreach (Seat seat in seats.Values) seat.Connection?.Wire.Send(json,periodic);
+            foreach (Seat seat in seats.Values) seat.Connection?.Wire.Send(json);
         }
         private static void Reply(Connection connection,LanMessage message)
         {

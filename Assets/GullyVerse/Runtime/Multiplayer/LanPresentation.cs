@@ -9,6 +9,7 @@ namespace GullyVerse.Multiplayer
 {
     internal sealed partial class LanClient
     {
+        private Vector2 roomScroll;
         private ProfilerRecorder drawCalls;
         private bool profiling;
         private int profiledFrames, profiledRoster = -1;
@@ -187,10 +188,11 @@ namespace GullyVerse.Multiplayer
         {
             if (motor == null || hero == null) return;
             if (seat == 0 && motor.GetComponent<CricketSession>()?.Active == true) return;
-            if (!show && GUI.Button(new Rect(Screen.width-119,10,108,36),"Private LAN")) show = true;
             if (show) { DrawRoom(); return; }
+            float buttonScale = Mathf.Clamp(Screen.height/450f,1,2.5f);
+            if (GUI.Button(new Rect(Screen.width-126*buttonScale,10,116*buttonScale,42*buttonScale),"Private LAN")) show = true;
             if (state == null || seat == 0) return;
-            string headline = $"Neem Gali  •  Guest {seat}  •  {state.avatars?.Length ?? 0}/4";
+            string headline = $"Neem Gali  •  {localName}  •  {state.avatars?.Count(a => a.connected) ?? 0}/4";
             if (state.match == 0) GUI.Box(new Rect(12,12,240,48),headline);
             else DrawScore(headline);
             if (!string.IsNullOrEmpty(notice)) GUI.Label(new Rect(14,145,325,32),notice);
@@ -199,9 +201,9 @@ namespace GullyVerse.Multiplayer
         private void DrawScore(string headline)
         {
             StreetMatchSnapshot score = state.score;
-            string result = score.finished ? score.winningTeamId == 0 ? "Draw" : $"Guest {score.winningTeamId} won" :
-                state.paused ? "Paused for reconnect" : $"Guest {state.batter} bats  •  Guest {state.bowler} bowls";
-            string previous = score.innings == 1 ? $"Guest {score.firstTeamId} {score.firstRuns}/{score.firstWickets}  •  target {score.firstRuns+1}" : "";
+            string result = score.finished ? score.winningTeamId == 0 ? "Draw" : $"{NameFor(score.winningTeamId)} won" :
+                state.paused ? "Paused for reconnect" : $"{NameFor(state.batter)} bats  •  {NameFor(state.bowler)} bowls";
+            string previous = score.innings == 1 ? $"{NameFor(score.firstTeamId)} {score.firstRuns}/{score.firstWickets}  •  target {score.firstRuns+1}" : "";
             GUI.Box(new Rect(12,12,330,86),$"{headline}\n{result}\n{score.runs}/{score.wickets}  •  {score.balls/6}.{score.balls%6} overs  •  {lastOutcome}\n{previous}");
             if (state.phase == LanCricket.Finished && (state.batter == seat || state.bowler == seat) &&
                 GUI.Button(new Rect(12,104,140,37),"Ready to rematch"))
@@ -218,34 +220,57 @@ namespace GullyVerse.Multiplayer
 
         private void DrawRoom()
         {
-            GUILayout.BeginArea(new Rect(Screen.width/2f-158,50,316,Screen.height-65),GUI.skin.box);
-            GUILayout.Label("Neem Gali • private LAN");
+            float scale = Mathf.Clamp(Mathf.Min(Screen.width/390f,Screen.height/430f),.65f,2.5f);
+            Rect safe = Screen.safeArea;
+            float width = Mathf.Min(410,safe.width/scale-12);
+            float height = Mathf.Min(422,safe.height/scale-12);
+            Matrix4x4 previous = GUI.matrix;
+            GUI.matrix = Matrix4x4.TRS(new Vector3(safe.center.x-width*scale*.5f,
+                Screen.height-safe.center.y-height*scale*.5f),Quaternion.identity,new Vector3(scale,scale,1));
+            GUILayout.BeginArea(new Rect(0,0,width,height),GUI.skin.box);
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("Neem Gali · Private LAN");
+            if (GUILayout.Button("Close",GUILayout.Width(68),GUILayout.Height(38))) show = false;
+            GUILayout.EndHorizontal();
+            roomScroll = GUILayout.BeginScrollView(roomScroll);
             if (seat == 0)
             {
-                GUILayout.Label("Server address and port");
-                host = GUILayout.TextField(host,120);
-                port = GUILayout.TextField(port,5);
-                GUILayout.Label("Room code");
-                room = GUILayout.TextField(room,12).Trim().ToUpperInvariant();
-                if (GUILayout.Button("Create room")) Connect("create");
-                if (GUILayout.Button("Join room")) Connect("join");
+                GUILayout.Label("Connect both devices to the same trusted network.");
+                GUI.enabled = pending == null && wire == null;
+                GUILayout.Label("Guest display name (optional)");
+                guestName = GUILayout.TextField(guestName,20,GUILayout.Height(38));
+                GUILayout.Label("Server IPv4 address and port");
+                GUILayout.BeginHorizontal();
+                host = GUILayout.TextField(host,15,GUILayout.Height(38));
+                port = GUILayout.TextField(port,5,GUILayout.Width(80),GUILayout.Height(38));
+                GUILayout.EndHorizontal();
+                GUILayout.Label("Invitation code (join only)");
+                room = GUILayout.TextField(room,12,GUILayout.Height(38)).Trim().ToUpperInvariant();
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Create room",GUILayout.Height(44))) Connect("create");
+                if (GUILayout.Button("Join room",GUILayout.Height(44))) Connect("join");
+                GUILayout.EndHorizontal();
+                GUI.enabled = true;
             }
             else
             {
-                GUILayout.Label($"Room code {room}  •  Guest {seat}");
+                GUILayout.Label($"Room code {room}  •  {localName}");
                 if (state != null) DrawRoster();
-                if (GUILayout.Button("Leave room")) Leave(true);
+                if (GUILayout.Button("Leave room",GUILayout.Height(40))) Leave(true);
             }
-            GUILayout.Label(notice);
-            if (GUILayout.Button("Close")) show = false;
+            GUILayout.Label(notice,GUI.skin.textArea);
+            GUILayout.EndScrollView();
             GUILayout.EndArea();
+            GUI.matrix = previous;
         }
+
+        private string NameFor(int id) => state?.avatars?.FirstOrDefault(avatar => avatar.id == id).name ?? $"Guest {id}";
 
         private void DrawRoster()
         {
             if (state.challenger != 0 && (seat == state.challenger || seat == state.target))
             {
-                GUILayout.Label($"Guest {state.challenger} → Guest {state.target}  •  {state.options.rules}  •  {state.options.overs} overs");
+                GUILayout.Label($"{NameFor(state.challenger)} → {NameFor(state.target)}  •  {state.options.rules}  •  {state.options.overs} overs");
                 if (seat == state.target && state.firstReady == 0 && GUILayout.Button("Accept challenge"))
                     Send(new LanMessage { type = "accept" });
                 if (state.firstReady != 0 && GUILayout.Button("Ready")) Send(new LanMessage { type = "ready" });

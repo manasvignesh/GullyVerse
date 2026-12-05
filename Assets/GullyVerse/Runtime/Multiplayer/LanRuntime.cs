@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Linq;
 using System.Net;
 using UnityEngine;
@@ -9,6 +10,8 @@ namespace GullyVerse.Multiplayer
     {
         private LanServer server;
         private float debt;
+        private string stopFile;
+        private float nextStopPoll, quitAt;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Install()
@@ -33,7 +36,7 @@ namespace GullyVerse.Multiplayer
             motor.GetComponent<CharacterController>().enabled = false;
             motor.GetComponent<NeighbourhoodGuide>().enabled = false;
             int.TryParse(Arg(args,"-gullyPort",LanProtocol.Port.ToString()),out int port);
-            if (!IPAddress.TryParse(Arg(args,"-gullyBind","127.0.0.1"),out var address) || port < 1 || port > 65535)
+            if (!IPAddress.TryParse(Arg(args,"-gullyBind","127.0.0.1"),out var address) || !LanProtocol.TrustedAddress(address) || port < 1 || port > 65535)
             {
                 Debug.LogError("Invalid GullyVerse LAN listen address or port.");
                 Application.Quit(2);
@@ -44,7 +47,9 @@ namespace GullyVerse.Multiplayer
             QualitySettings.vSyncCount = 0;
             try
             {
-                root.AddComponent<LanRuntime>().server = new LanServer(address,port,motor.GetComponent<CharacterController>(),pitch);
+                var runtime = root.AddComponent<LanRuntime>();
+                runtime.stopFile = Arg(args,"-gullyStopFile","");
+                runtime.server = new LanServer(address,port,motor.GetComponent<CharacterController>(),pitch);
             }
             catch (System.Net.Sockets.SocketException error)
             {
@@ -62,6 +67,26 @@ namespace GullyVerse.Multiplayer
         private void Update()
         {
             if (server == null) return;
+            float now = Time.unscaledTime;
+            if (quitAt > 0)
+            {
+                if (now >= quitAt)
+                {
+                    Debug.Log("LAN shutdown complete");
+                    Application.Quit();
+                }
+                return;
+            }
+            if (!string.IsNullOrEmpty(stopFile) && now >= nextStopPoll)
+            {
+                nextStopPoll = now+.25f;
+                if (File.Exists(stopFile))
+                {
+                    server.BeginShutdown();
+                    quitAt = now+.35f;
+                    return;
+                }
+            }
             const float step = 1f/LanProtocol.TickRate;
             debt = Mathf.Min(debt+Time.unscaledDeltaTime,step*6);
             while (debt >= step)

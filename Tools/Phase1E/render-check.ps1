@@ -1,8 +1,8 @@
-param([int]$Port = 27461, [switch]$Record)
+param([int]$Port = 27461, [switch]$Record, [switch]$Validation)
 
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
-$exe = Join-Path $root 'Builds/Windows/Phase1E/GullyVerse.exe'
+$exe = Join-Path $root $(if ($Validation) { 'Builds/Windows/Phase1E-Validation/GullyVerse.exe' } else { 'Builds/Windows/Phase1E/GullyVerse.exe' })
 $logs = Join-Path $root 'Logs/Phase1E'
 $evidence = Join-Path $root 'Recordings/Phase1E'
 $run = Get-Date -Format 'yyyyMMdd-HHmmss'
@@ -97,7 +97,7 @@ try {
     Wait-Player $client4 'LAN render roster=4 .* draws=(?!0\.0|unavailable)'
     Wait-Player $hostPlayer 'LAN render roster=4 .* draws=(?!0\.0|unavailable)'
     $summary = foreach ($entry in @($offline,$hostPlayer,$client2,$client3,$client4)) {
-        Select-String -LiteralPath $entry.Log -Pattern '^LAN (render|client joined)' | ForEach-Object { $_.Line }
+        Select-String -LiteralPath $entry.Log -Pattern '^LAN (render|client joined|client metrics)' | ForEach-Object { $_.Line }
     }
     $memory += Measure-WorkingSet four @($server,$hostPlayer,$client2,$client3,$client4)
     $traffic += Measure-Traffic $server 4

@@ -15,10 +15,12 @@ namespace GullyVerse.Multiplayer
         private readonly AutoResetEvent wake = new(false);
         private readonly ConcurrentQueue<string> incoming = new();
         private string snapshot;
+        private string closeReason = "remote-closed";
         private int closed, queued, received, sentBytes, receivedBytes;
         public bool Closed => Volatile.Read(ref closed) != 0;
         public int SentBytes => Volatile.Read(ref sentBytes);
         public int ReceivedBytes => Volatile.Read(ref receivedBytes);
+        public string CloseReason => Volatile.Read(ref closeReason);
 
         public LanWire(TcpClient accepted)
         {
@@ -58,13 +60,15 @@ namespace GullyVerse.Multiplayer
                 while (ReadExact(stream,header,2))
                 {
                     int size = (header[0] << 8) | header[1];
-                    if (size == 0 || size > buffer.Length || !ReadExact(stream,buffer,size)) break;
-                    if (Interlocked.Increment(ref received) > 96) break;
+                    if (size == 0 || size > buffer.Length) { closeReason = "invalid-frame-length"; break; }
+                    if (!ReadExact(stream,buffer,size)) break;
+                    if (Interlocked.Increment(ref received) > 96) { closeReason = "receive-queue-limit"; break; }
                     incoming.Enqueue(Utf8.GetString(buffer,0,size));
                     Interlocked.Add(ref receivedBytes,size+2);
                 }
             }
-            catch (Exception error) when (error is IOException or SocketException or ObjectDisposedException or InvalidOperationException or DecoderFallbackException) { }
+            catch (DecoderFallbackException) { closeReason = "invalid-utf8"; }
+            catch (Exception error) when (error is IOException or SocketException or ObjectDisposedException or InvalidOperationException) { }
             finally { Dispose(); }
         }
 

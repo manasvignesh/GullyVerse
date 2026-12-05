@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net;
 using System.Net.Sockets;
+using System.Text;
 using System.Threading.Tasks;
 using GullyVerse.Cricket;
 using UnityEngine;
@@ -30,10 +32,15 @@ namespace GullyVerse.Multiplayer
         private Remote[] fielders;
         private int seat, sequence, lastScore, scoredMatch, actionDelivery, actionMatch;
         private float nextMove, nextRetry, reconnectUntil, renderTick;
+        private float handshakeUntil, clockOffset, roundTripMs, moveAckMs, snapshotDelayMs, playStarted, playAckMs, lastMetrics;
+        private int moveCorrectionCount, ballCorrectionCount, snapshotBytes, pendingPlay, ackedMove;
+        private readonly int[] moveSequences = new int[128];
+        private readonly float[] moveSentAt = new float[128];
+        private bool clockKnown;
         private Vector3 ballView;
         private bool show, watching, motorPaused, jumped, waved;
         private string host = "127.0.0.1", port = LanProtocol.Port.ToString(), room = "", token = "";
-        private string joinKind, notice = "", lastOutcome = "";
+        private string joinKind, notice = "", lastOutcome = "", guestName = "", localName = "";
         private StreetOptions options = StreetOptions.Default;
         private bool observer, captured, autoWatch;
         private bool previousBackground;
@@ -81,13 +88,18 @@ namespace GullyVerse.Multiplayer
 
         private void Connect(string kind)
         {
-            if (pending != null || wire != null || !int.TryParse(port,out int number) || number is < 1 or > 65535) return;
+            if (pending != null || wire != null) return;
+            if (!int.TryParse(port,out int number) || number is < 1 or > 65535 ||
+                !IPAddress.TryParse(host.Trim(),out IPAddress address) || !LanProtocol.TrustedAddress(address))
+            { notice = "Enter the host's private IPv4 address and port (1–65535)."; return; }
+            if (kind == "join" && (room.Length != 12 || room.Any(c => !Uri.IsHexDigit(c))))
+            { notice = "Enter the 12-character room code from your host."; return; }
             joinKind = kind;
             notice = "Connecting";
-            pending = Open(host.Trim(),number);
+            pending = Open(address,number);
         }
 
-        private static async Task<TcpClient> Open(string host,int port)
+        private static async Task<TcpClient> Open(IPAddress host,int port)
         {
             var socket = new TcpClient();
             try
@@ -107,7 +119,18 @@ namespace GullyVerse.Multiplayer
             message.version = LanProtocol.Version;
             message.room = room;
             message.sequence = ++sequence;
-            wire.Send(JsonUtility.ToJson(message),message.type == "move" && !message.wave && !message.jump);
+            if (message.type == "move")
+            {
+                int slot = sequence%moveSequences.Length;
+                moveSequences[slot] = sequence;
+                moveSentAt[slot] = Time.unscaledTime;
+                wire.Send(JsonUtility.ToJson(new LanMovement { type = "move", room = room, sequence = sequence,
+                    version = LanProtocol.Version, x = message.x, z = message.z, yaw = message.yaw,
+                    walk = message.walk, sprint = message.sprint, jump = message.jump, wave = message.wave }),!message.wave && !message.jump);
+                return;
+            }
+            if (message.type == "play") { pendingPlay = sequence; playStarted = Time.unscaledTime; }
+            wire.Send(JsonUtility.ToJson(message));
         }
 
         private void Update()
@@ -118,9 +141,20 @@ namespace GullyVerse.Multiplayer
                 {
                     wire = new LanWire(pending.Result);
                     sequence = 0;
-                    Send(new LanMessage { type = joinKind, token = token });
+                    ackedMove = 0;
+                    handshakeUntil = Time.unscaledTime+5;
+                    Send(new LanMessage { type = joinKind, token = token, name = guestName });
                 }
-                else { notice = pending.Exception?.GetBaseException().Message ?? "Connection closed"; nextRetry = Time.unscaledTime+2; }
+                else
+                {
+                    Exception error = pending.Exception?.GetBaseException();
+                    notice = error is SocketException { SocketErrorCode: SocketError.ConnectionRefused }
+                        ? "Connection refused. Ask the host to start the server and check the port."
+                        : "Server unreachable. Check the address, Wi-Fi and host firewall.";
+                    Debug.Log($"LAN client connection failure reason={error?.GetType().Name}");
+                    nextRetry = Time.unscaledTime+2;
+                    show = true;
+                }
                 pending = null;
             }
             if (wire?.Closed == true)
@@ -128,11 +162,11 @@ namespace GullyVerse.Multiplayer
                 wire.Dispose(); wire = null;
                 nextRetry = Time.unscaledTime+1;
                 if (reconnectUntil == 0) reconnectUntil = Time.unscaledTime+20;
-                notice = "Connection lost · reconnecting";
+                if (token.Length > 0) notice = "Connection lost · reconnecting";
             }
             if (wire == null && token.Length > 0 && Time.unscaledTime >= nextRetry)
             {
-                if (Time.unscaledTime >= reconnectUntil) Leave(false);
+                if (Time.unscaledTime >= reconnectUntil) { Leave(false); notice = "Reconnect window ended. Join the room again."; show = true; }
                 else Connect("resume");
             }
             if (Keyboard.current?.f8Key.wasPressedThisFrame == true) show = !show;
@@ -140,9 +174,16 @@ namespace GullyVerse.Multiplayer
             try
             {
                 for (int count = 0; count < 32 && wire != null && wire.Receive(out string raw); count++)
-                    Receive(JsonUtility.FromJson<LanMessage>(raw));
+                    Receive(JsonUtility.FromJson<LanMessage>(raw),raw);
             }
             catch (ArgumentException) { Leave(false); }
+            if (wire != null && handshakeUntil > 0 && Time.unscaledTime >= handshakeUntil)
+            {
+                wire.Dispose(); wire = null; nextRetry = Time.unscaledTime+1;
+                notice = "Room did not respond. Check that everyone uses the current LAN build.";
+                Debug.Log("LAN client connection failure reason=handshake-timeout");
+                show = true;
+            }
             if (seat == 0 || state == null) return;
             jumped |= input.Jump;
             waved |= input.Wave;
@@ -164,12 +205,17 @@ namespace GullyVerse.Multiplayer
                 if (actionInput.act || input.Interact) Play();
             }
             RenderState();
+            if (Time.unscaledTime-lastMetrics >= 10)
+            {
+                lastMetrics = Time.unscaledTime;
+                Debug.Log($"LAN client metrics rttMs={roundTripMs:F1} moveAckMs={moveAckMs:F1} playAckMs={playAckMs:F1} snapshotDelayMs={snapshotDelayMs:F1} snapshotBytes={snapshotBytes} moveCorrections={moveCorrectionCount} ballCorrections={ballCorrectionCount} tx={wire?.SentBytes ?? 0} rx={wire?.ReceivedBytes ?? 0}");
+            }
         }
 
         private bool ActiveMatch => state?.phase is >= LanCricket.Ready and < LanCricket.Finished;
         private Rect PlayButton => new(Screen.width-188,Screen.height-62,174,47);
 
-        private void Receive(LanMessage message)
+        private void Receive(LanMessage message,string raw)
         {
             if (message == null || message.version != LanProtocol.Version) return;
             switch (message.type)
@@ -181,11 +227,15 @@ namespace GullyVerse.Multiplayer
                         Application.runInBackground = true;
                     }
                     room = message.room; token = message.token; seat = message.player;
+                    localName = string.IsNullOrEmpty(message.name) ? $"Guest {seat}" : message.name;
+                    handshakeUntil = 0;
+                    clockKnown = false;
                     reconnectUntil = 0;
                     guide.enabled = false;
                     Teleport(message.ball);
                     if (!string.IsNullOrEmpty(roomFile)) File.WriteAllText(roomFile,room);
-                    notice = $"Joined as Guest {seat}";
+                    notice = $"Joined as {localName}";
+                    show = !observer && joinKind == "create";
                     Debug.Log($"LAN client joined seat={seat}");
                     break;
                 case "error":
@@ -195,10 +245,23 @@ namespace GullyVerse.Multiplayer
                     }
                     else Leave(false);
                     notice = message.notice;
+                    show = true;
                     break;
                 case "notice": notice = message.notice; break;
-                case "rejected": notice = "Action expired or unavailable"; actionDelivery = 0; break;
-                case "accepted": notice = ""; break;
+                case "shutdown": Leave(false); notice = message.notice; show = true; break;
+                case "ping": Send(new LanMessage { type = "pong", nonce = message.nonce }); break;
+                case "clock":
+                    roundTripMs = message.delivery*1000f/LanProtocol.TickRate;
+                    float offset = (message.tick+message.delivery*.5f)/LanProtocol.TickRate-Time.unscaledTime;
+                    clockOffset = clockKnown ? Mathf.Lerp(clockOffset,offset,.2f) : offset;
+                    clockKnown = true;
+                    break;
+                case "rejected":
+                case "accepted":
+                    if (message.sequence == pendingPlay) playAckMs = (Time.unscaledTime-playStarted)*1000;
+                    notice = message.type == "accepted" ? "" : "Action expired or unavailable";
+                    if (message.type == "rejected") actionDelivery = 0;
+                    break;
                 case "score":
                     if (scoredMatch != message.match) { scoredMatch = message.match; lastScore = 0; }
                     if (message.committed.delivery <= lastScore) break;
@@ -210,10 +273,21 @@ namespace GullyVerse.Multiplayer
                 case "snapshot":
                     if (state != null && message.tick <= state.tick) return;
                     if (message.match != state?.match && message.match != scoredMatch) lastOutcome = "";
+                    snapshotBytes = Encoding.UTF8.GetByteCount(raw)+2;
+                    if (clockKnown) snapshotDelayMs = Mathf.Max(0,1000*(Time.unscaledTime+clockOffset-message.tick/(float)LanProtocol.TickRate));
+                    if (art != null && state?.phase == LanCricket.Live && message.phase == LanCricket.Live &&
+                        state.delivery == message.delivery && (ballView-message.ball).sqrMagnitude > 1f)
+                        ballCorrectionCount++;
                     state = message;
                     foreach (var avatar in state.avatars ?? Array.Empty<LanAvatar>())
-                        if (avatar.id == seat && !motorPaused && (motor.transform.position-avatar.position).sqrMagnitude > 1.65f*1.65f)
-                            Teleport(avatar.position);
+                    {
+                        if (avatar.id != seat) continue;
+                        int slot = avatar.acknowledged%moveSequences.Length;
+                        if (avatar.acknowledged > ackedMove && moveSequences[slot] == avatar.acknowledged)
+                        { ackedMove = avatar.acknowledged; moveAckMs = (Time.unscaledTime-moveSentAt[slot])*1000; }
+                        if (!motorPaused && (motor.transform.position-avatar.position).sqrMagnitude > 1.65f*1.65f)
+                        { moveCorrectionCount++; Teleport(avatar.position); }
+                    }
                     break;
             }
         }
@@ -259,11 +333,12 @@ namespace GullyVerse.Multiplayer
             if (notify)
             {
                 Send(new LanMessage { type = "leave" });
+                notice = "Left the room.";
                 // The server acknowledges the departure by closing this connection.
                 token = "";
             }
             else { wire?.Dispose(); wire = null; }
-            seat = 0; token = ""; state = null; watching = false;
+            seat = 0; token = ""; state = null; watching = false; handshakeUntil = reconnectUntil = 0;
             guide.enabled = true;
             UpdateCameraMode(false,false);
             foreach (Remote actor in actors.Values) Destroy(actor.Root.gameObject);

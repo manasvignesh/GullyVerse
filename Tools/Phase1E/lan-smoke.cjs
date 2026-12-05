@@ -5,12 +5,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { setTimeout: sleep } = require('node:timers/promises');
 const port = Number(process.argv[2]) || 27461;
+const protocol = Number(process.env.GULLY_PROTOCOL || 2);
 
 if (process.argv[3] === 'peer') {
     let socket, pending = Buffer.alloc(0), sequence = 0, room = '', incoming = Promise.resolve(), outgoing = Promise.resolve();
     let generation = 0;
-    const impaired = process.argv[4] === 'impaired';
-    const delay = () => 65 + Math.random() * 30;
+    const moderate = process.argv[4] === 'moderate';
+    const impaired = moderate || process.argv[4] === 'impaired';
+    const delay = () => moderate ? 18 + Math.random() * 18 : 65 + Math.random() * 30;
     process.on('message', ({ command, ...message }) => {
         if (command === 'connect') {
             sequence = 0;
@@ -41,7 +43,7 @@ if (process.argv[3] === 'peer') {
             socket.destroy();
         } else {
             if (impaired && message.type === 'move' && !message.wave && !message.jump && Math.random() < 0.06) return;
-            const data = Buffer.from(JSON.stringify({ version: 1, room, sequence: ++sequence, ...message }));
+            const data = Buffer.from(JSON.stringify({ version: protocol, room, sequence: ++sequence, ...message }));
             const header = Buffer.alloc(2);
             header.writeUInt16BE(data.length);
             const due = Date.now() + (impaired ? delay() : 0);
@@ -56,16 +58,23 @@ if (process.argv[3] === 'peer') {
     const children = [];
     const report = [];
     const destination = process.argv[3];
-    const impaired = process.argv.includes('--impaired');
+    const moderate = process.argv.includes('--moderate');
+    const impaired = moderate || process.argv.includes('--impaired');
     const captureFlag = process.argv.indexOf('--capture-match');
     let spectator;
     const log = line => { report.push(line); console.log(line); };
     function peer(label, applyImpairment = false) {
-        const child = fork(__filename, [String(port), 'peer', applyImpairment ? 'impaired' : 'normal']);
-        const p = { child, label, messages: [], scores: [], snapshots: 0 };
+        const child = fork(__filename, [String(port), 'peer', applyImpairment ? (moderate ? 'moderate' : 'impaired') : 'normal']);
+        const p = { child, label, messages: [], scores: [], snapshots: 0, snapshotBytes: 0, rtt: [] };
         children.push(p);
         child.on('message', record => {
-            if (record.type === 'snapshot') { p.state = record; p.snapshots++; }
+            if (record.type === 'ping') p.send({ type: 'pong', nonce: record.nonce });
+            else if (record.type === 'clock') p.rtt.push(record.delivery * 1000 / 60);
+            else if (record.type === 'snapshot') {
+                p.state = record;
+                p.snapshots++;
+                p.snapshotBytes += Buffer.byteLength(JSON.stringify(record)) + 2;
+            }
             else {
                 if (record.type === 'score') p.scores.push(record);
                 p.messages.push(record);
@@ -94,7 +103,7 @@ if (process.argv[3] === 'peer') {
             if (error) throw new Error(p.label + ': ' + error.notice);
             return take(p, 'connected');
         }, p.label + ' socket');
-        p.send({ type, token });
+        p.send({ type, token, name: 'Player ' + p.label });
         const welcome = await wait(() => take(p, 'welcome') || take(p, 'error'), p.label + ' admission');
         if (welcome.token) p.token = welcome.token;
         return welcome;
@@ -130,7 +139,7 @@ if (process.argv[3] === 'peer') {
         d.send({ type: 'leave' });
         await wait(() => roster[0].state?.avatars?.length === 3, 'test seat freed');
         roster.pop();
-        spectator = spawn(path.resolve('Builds/Windows/Phase1E/GullyVerse.exe'), [
+        spectator = spawn(path.resolve(protocol === 1 ? 'Builds/Windows/Phase1E/GullyVerse.exe' : 'Builds/Windows/Phase1E-Validation/GullyVerse.exe'), [
             '-screen-width', '960', '-screen-height', '540', '-screen-fullscreen', '0', '-force-d3d11',
             '-job-worker-count', '2', '-gullyObserve', '-gullyWatch', '-gullyPort', String(port),
             '-gullyJoin', code, '-gullyCapture', path.join(capture, 'match.png'), '-gullyFrames', capture,
@@ -147,7 +156,7 @@ if (process.argv[3] === 'peer') {
         return spectatorLog;
     }
     async function test() {
-        log(impaired ? 'Batting peer impairment: 65–95 ms added per direction, 6% application-level random ordinary movement/snapshot drops. TCP remains ordered.' : 'Loopback TCP without artificial delay.');
+        log(impaired ? `Batting peer impairment: ${moderate ? '18–36' : '65–95'} ms added per direction, 6% application-level random ordinary movement/snapshot drops. TCP remains ordered.` : 'Loopback TCP without artificial delay.');
         const a = peer('A', impaired);
         const host = await connect(a, 'create');
         a.id = host.player;
@@ -162,10 +171,17 @@ if (process.argv[3] === 'peer') {
         }
         const roster = [a, b, c, d];
         await wait(() => roster.every(p => p.state?.avatars?.length === 4), 'four shared rosters');
+        if (protocol === 2) assert.equal(avatar(b, a.id).name, 'Player A');
         assert.equal(new Set(roster.map(p => p.child.pid)).size, 4);
         const overflow = peer('overflow');
         assert.match((await connect(overflow, 'join', host.room)).notice, /full/);
         log('PASS four independent processes receive identical roster; fifth connection refused.');
+        if (protocol === 2) {
+            c.send({ type: 'remove', target: b.id });
+            await sleep(180);
+            assert.ok(avatar(a, b.id)?.connected);
+            log('PASS a non-owner cannot remove another player.');
+        }
         const heartbeat = setInterval(() => {
             for (const p of roster) p.send({ type: 'heartbeat' });
         }, 1500);
@@ -226,6 +242,11 @@ if (process.argv[3] === 'peer') {
             const role = c.state.batter === disconnected.id ? 'batter' : 'bowler';
             disconnected.send({ command: 'drop' });
             await wait(() => c.state?.paused, 'paused after player disconnect');
+            if (protocol === 2) {
+                const unrecognized = await connect(overflow, 'resume', host.room, 'invalid-test-credential');
+                assert.match(unrecognized.notice, /unavailable/);
+                log('PASS invalid reconnect credentials did not take over the reserved seat.');
+            }
             const returning = await connect(disconnected, 'resume', host.room, disconnected.token);
             assert.equal(returning.player, disconnected.id);
             await wait(() => !c.state?.paused && avatar(c, disconnected.id)?.connected, 'role resumed');
@@ -269,7 +290,7 @@ if (process.argv[3] === 'peer') {
             log('PASS exploration after result and mutual rematch.');
             if (spectator) spectator.kill();
             else d.send({ type: 'leave' });
-            await wait(() => c.state?.avatars?.length === 3, 'spectator departure');
+            await wait(() => c.state?.avatars?.length === 3, 'spectator departure', 12000);
             if (!impaired && !spectator) {
                 b.send({ command: 'drop' });
                 await wait(() => c.state?.paused, 'rematch paused after disconnect');
@@ -291,6 +312,8 @@ if (process.argv[3] === 'peer') {
                 log('PASS owner removes a guest, rotates the code and invalidates the former invitation.');
             }
             overflow.send({ type: 'leave' });
+            log('Peer A re-encoded average snapshot bytes including framing: ' + Math.round(a.snapshotBytes / a.snapshots) + '.');
+            if (a.rtt.length) log('Peer A server probe RTT range: ' + Math.round(Math.min(...a.rtt)) + '–' + Math.round(Math.max(...a.rtt)) + ' ms.');
             log('PASS spectator departure and room cleanup. Received snapshots: ' + roster.map(p => p.label + '=' + p.snapshots).join(', ') + '.');
         } finally { clearInterval(heartbeat); }
     }

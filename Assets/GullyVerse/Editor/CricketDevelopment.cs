@@ -26,14 +26,22 @@ namespace GullyVerse.Editor
         [MenuItem("GullyVerse/Phase 1E/Build Windows")]
         public static void BuildLanWindows() => Build(BuildTarget.StandaloneWindows64,"Builds/Windows/Phase1E/GullyVerse.exe");
 
+        [MenuItem("GullyVerse/Phase 1E/Build Validation Windows")]
+        public static void BuildLanValidationWindows() => Build(BuildTarget.StandaloneWindows64,"Builds/Windows/Phase1E-Validation/GullyVerse.exe");
+
         [MenuItem("GullyVerse/Phase 1E/Build Android APK")]
-        public static void BuildLanAndroid()
+        public static void BuildLanAndroid() => BuildLanApk("Builds/Android/GullyVerse-Phase1E.apk");
+
+        [MenuItem("GullyVerse/Phase 1E/Build Validation Android APK")]
+        public static void BuildLanValidationAndroid() => BuildLanApk("Builds/Android/GullyVerse-Phase1E-Validation.apk");
+
+        private static void BuildLanApk(string path)
         {
             bool previous = PlayerSettings.Android.forceInternetPermission;
             try
             {
                 PlayerSettings.Android.forceInternetPermission = true;
-                BuildAndroid("Builds/Android/GullyVerse-Phase1E.apk",true);
+                BuildAndroid(path,true);
             }
             finally { PlayerSettings.Android.forceInternetPermission = previous; }
         }
