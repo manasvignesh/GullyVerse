@@ -1,0 +1,29 @@
+LAN render roster=0 frames=112 ms=44.7 draws=96.2 reservedMiB=212.8
+LAN render roster=0 frames=301 ms=16.7 draws=94.0 reservedMiB=212.8
+LAN client joined seat=1
+LAN render roster=2 frames=301 ms=16.7 draws=87.8 reservedMiB=212.8
+LAN render roster=2 frames=301 ms=16.7 draws=89.0 reservedMiB=212.8
+LAN render roster=2 frames=301 ms=16.7 draws=89.0 reservedMiB=212.8
+LAN render roster=4 frames=301 ms=16.7 draws=91.9 reservedMiB=214.8
+LAN client joined seat=2
+LAN render roster=2 frames=271 ms=18.5 draws=88.5 reservedMiB=212.8
+LAN render roster=2 frames=301 ms=16.7 draws=89.0 reservedMiB=212.8
+LAN render roster=2 frames=301 ms=16.7 draws=89.0 reservedMiB=212.8
+LAN render roster=4 frames=301 ms=16.7 draws=91.9 reservedMiB=214.8
+LAN client joined seat=3
+LAN render roster=4 frames=301 ms=16.7 draws=91.0 reservedMiB=212.8
+LAN client joined seat=4
+LAN render roster=4 frames=269 ms=18.6 draws=92.3 reservedMiB=212.8
+offline 20261205-101633-offline.log PID 19076: 352.1 MiB working set, 3.25 CPU seconds since startup
+two 20261205-101633-server.log PID 11320: 170.1 MiB working set, 1.59 CPU seconds since startup
+two 20261205-101633-client1.log PID 2184: 376.1 MiB working set, 4.20 CPU seconds since startup
+two 20261205-101633-client2.log PID 10804: 379.4 MiB working set, 3.09 CPU seconds since startup
+four 20261205-101633-server.log PID 11320: 174.4 MiB working set, 3.69 CPU seconds since startup
+four 20261205-101633-client1.log PID 2184: 393.1 MiB working set, 10.09 CPU seconds since startup
+four 20261205-101633-client2.log PID 10804: 395.5 MiB working set, 8.58 CPU seconds since startup
+four 20261205-101633-client3.log PID 27444: 380.0 MiB working set, 4.53 CPU seconds since startup
+four 20261205-101633-client4.log PID 20368: 379.9 MiB working set, 3.27 CPU seconds since startup
+LAN metrics tick=600 1:tx=159012,rx=166575 2:tx=59682,rx=50252
+LAN metrics tick=1200 1:tx=429232,rx=453975 2:tx=329902,rx=337588
+LAN metrics tick=1800 1:tx=724591,rx=741375 2:tx=625261,rx=624988 3:tx=197213,rx=169459 4:tx=67288,rx=45944
+LAN metrics tick=2400 1:tx=1052425,rx=1028775 2:tx=953095,rx=912388 3:tx=525047,rx=455422 4:tx=395122,rx=333277

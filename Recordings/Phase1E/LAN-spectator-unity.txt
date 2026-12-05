@@ -1,0 +1,4 @@
+LAN client joined seat=16
+LAN client score seat=16 match=5 delivery=1 outcome=Four
+LAN client score seat=16 match=5 delivery=2 outcome=Bowled
+LAN client score seat=16 match=5 delivery=3 outcome=Bowled

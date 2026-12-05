@@ -1,0 +1,14 @@
+Batting peer impairment: 65–95 ms added per direction, 6% application-level random ordinary movement/snapshot drops. TCP remains ordered.
+PASS two independent processes see the same room and two seats.
+PASS four independent processes receive identical roster; fifth connection refused.
+PASS emote, jump, invalid movement rejection, and remote movement into the cricket area.
+PASS challenge, acceptance, readiness, Classic settings, two participant roles, two spectators.
+PASS spectator action, wrong match, and invalid power rejected.
+Bowling command-to-ack: 15 ms (bowling peer has plain loopback).
+Swing command-to-ack: 188 ms.
+PASS authoritative release and replicated ball, stale/duplicate action rejection, and authoritative batting action.
+PASS match pauses when the batter disconnects and resumes under the original seat.
+PASS innings role swap and identical final scores; uninterrupted peers saw exactly one event per delivery: 1,2,3.
+Final scoreboard: {"options":{"overs":1,"wickets":1,"rules":1,"difficulty":1,"order":0,"reducedMotion":false},"firstHuman":false,"innings":1,"balls":1,"runs":0,"wickets":1,"firstRuns":4,"firstWickets":1,"firstBalls":2,"delivery":3,"deliveryOpen":false,"firstTeamId":7,"secondTeamId":8,"battingTeamId":8,"winningTeamId":7,"finished":true,"result":2}
+PASS exploration after result and mutual rematch.
+PASS spectator departure and room cleanup. Received snapshots: A=609, B=643, C=641, D=637.

@@ -222,12 +222,14 @@ if (process.argv[3] === 'peer') {
             assert.notEqual(a.scores[0].committed.outcome, 4, 'timed swing avoided the otherwise on-target wicket');
             log('PASS authoritative release and replicated ball, stale/duplicate action rejection, and authoritative batting action.');
 
-            b.send({ command: 'drop' });
-            await wait(() => a.state?.paused, 'paused after player disconnect');
-            const returning = await connect(b, 'resume', host.room, b.token);
-            assert.equal(returning.player, b.id);
-            await wait(() => !a.state?.paused && avatar(a, b.id)?.connected, 'role resumed');
-            log('PASS match pauses on loss and resumes under the original seat.');
+            const disconnected = impaired ? a : b;
+            const role = c.state.batter === disconnected.id ? 'batter' : 'bowler';
+            disconnected.send({ command: 'drop' });
+            await wait(() => c.state?.paused, 'paused after player disconnect');
+            const returning = await connect(disconnected, 'resume', host.room, disconnected.token);
+            assert.equal(returning.player, disconnected.id);
+            await wait(() => !c.state?.paused && avatar(c, disconnected.id)?.connected, 'role resumed');
+            log('PASS match pauses when the ' + role + ' disconnects and resumes under the original seat.');
 
             let changedInnings = false;
             for (let count = 0; count < 13; count++) {
@@ -243,9 +245,11 @@ if (process.argv[3] === 'peer') {
             assert.ok(changedInnings);
             const results = roster.map(p => JSON.stringify(p.state.score));
             assert.equal(new Set(results).size, 1);
-            const authority = a.scores.filter(m => m.match === match).map(m => m.committed.delivery);
+            const authority = c.scores.filter(m => m.match === match).map(m => m.committed.delivery);
             assert.deepEqual(authority, Array.from({ length: authority.length }, (_, index) => index + 1));
-            for (const p of roster.slice(2)) assert.deepEqual(p.scores.filter(m => m.match === match).map(m => m.committed.delivery), authority);
+            for (const p of roster.filter(p => p !== disconnected)) {
+                assert.deepEqual(p.scores.filter(m => m.match === match).map(m => m.committed.delivery), authority);
+            }
             if (spectatorLog) {
                 await wait(() => fs.existsSync(spectatorLog) && authority.every(id =>
                     fs.readFileSync(spectatorLog, 'utf8').includes('match=' + match + ' delivery=' + id + ' ')),
@@ -266,10 +270,26 @@ if (process.argv[3] === 'peer') {
             if (spectator) spectator.kill();
             else d.send({ type: 'leave' });
             await wait(() => c.state?.avatars?.length === 3, 'spectator departure');
+            if (!impaired && !spectator) {
+                b.send({ command: 'drop' });
+                await wait(() => c.state?.paused, 'rematch paused after disconnect');
+                await wait(() => c.state?.match === 0 && c.state?.avatars?.length === 2, 'expired seat and cancelled match', 26000);
+                log('PASS a missing player times out, freeing the seat and cancelling the rematch.');
+            }
             for (const p of [a, b, c]) p.send({ type: 'leave' });
+            clearInterval(heartbeat);
             await sleep(400);
             const next = await connect(overflow, 'create');
             assert.ok(next.room && next.room !== host.room);
+            if (!impaired && !spectator) {
+                const guest = await connect(c, 'join', next.room);
+                assert.ok(guest.player > 0);
+                overflow.send({ type: 'remove', target: guest.player });
+                const rotated = await wait(() => take(overflow, 'welcome'), 'room code rotated after removal');
+                assert.notEqual(rotated.room, next.room);
+                assert.match((await connect(d, 'join', next.room)).notice, /unavailable/);
+                log('PASS owner removes a guest, rotates the code and invalidates the former invitation.');
+            }
             overflow.send({ type: 'leave' });
             log('PASS spectator departure and room cleanup. Received snapshots: ' + roster.map(p => p.label + '=' + p.snapshots).join(', ') + '.');
         } finally { clearInterval(heartbeat); }

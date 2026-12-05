@@ -1,0 +1,82 @@
+LAN listening 127.0.0.1:27461
+LAN connected seat=1 roster=1
+LAN connected seat=2 roster=2
+LAN connected seat=3 roster=3
+LAN connected seat=4 roster=4
+LAN metrics tick=600 1:tx=313093,rx=15837 2:tx=309901,rx=925 3:tx=308121,rx=409 4:tx=306178,rx=409
+LAN disconnected seat=0 tx=1437 rx=64
+LAN metrics tick=1200 1:tx=647906,rx=18398 2:tx=644714,rx=17796 3:tx=642934,rx=896 4:tx=640991,rx=896
+LAN cricket start match=1 batter=1 bowler=2 rules=Classic
+LAN metrics tick=1800 1:tx=989520,rx=26031 2:tx=990627,rx=28202 3:tx=984547,rx=1548 4:tx=981172,rx=1386
+LAN score match=1 delivery=1 outcome=Four runs=4 winner=0
+LAN disconnected seat=2 tx=1118454 rx=28344
+LAN connected seat=2 roster=4
+LAN score match=1 delivery=2 outcome=Bowled runs=0 winner=0
+LAN metrics tick=2400 1:tx=1368569,rx=26946 2:tx=248825,rx=554 3:tx=1359297,rx=1968 4:tx=1355922,rx=1806
+LAN score match=1 delivery=3 outcome=Bowled runs=0 winner=1
+LAN cricket start match=2 batter=1 bowler=2 rules=Classic
+LAN disconnected seat=0 tx=1441662 rx=2012
+LAN disconnected seat=2 tx=338283 rx=931
+LAN metrics tick=3000 1:tx=1719485,rx=27661 3:tx=1710213,rx=2458
+LAN metrics tick=3600 1:tx=2062385,rx=28158 3:tx=2053113,rx=2948
+LAN disconnected seat=0 tx=2136439 rx=3084
+LAN room reclaimed
+LAN disconnected seat=0 tx=2145711 rx=28296
+LAN connected seat=5 roster=1
+LAN connected seat=6 roster=2
+LAN connected seat=5 roster=1
+LAN disconnected seat=0 tx=3296 rx=64
+LAN room reclaimed
+LAN disconnected seat=0 tx=6387 rx=196
+LAN disconnected seat=0 tx=1459 rx=64
+LAN connected seat=7 roster=1
+LAN connected seat=8 roster=2
+LAN connected seat=9 roster=3
+LAN connected seat=10 roster=4
+LAN metrics tick=4200 7:tx=220658,rx=9973 9:tx=212293,rx=271 8:tx=215857,rx=271 10:tx=206431,rx=271
+LAN disconnected seat=0 tx=1437 rx=64
+LAN metrics tick=4800 7:tx=556328,rx=16255 9:tx=547963,rx=756 8:tx=551527,rx=13573 10:tx=542101,rx=756
+LAN metrics tick=5400 7:tx=895115,rx=25388 9:tx=886750,rx=1246 8:tx=890314,rx=23500 10:tx=880888,rx=1246
+LAN cricket start match=3 batter=7 bowler=8 rules=Classic
+LAN score match=3 delivery=1 outcome=Four runs=4 winner=0
+LAN disconnected seat=7 tx=1149153 rx=26369
+LAN connected seat=7 roster=4
+LAN metrics tick=6000 7:tx=112333,rx=255 9:tx=1252275,rx=1828 8:tx=1261572,rx=27940 10:tx=1244981,rx=1666
+LAN score match=3 delivery=2 outcome=Bowled runs=0 winner=0
+LAN score match=3 delivery=3 outcome=Bowled runs=0 winner=7
+LAN cricket start match=4 batter=7 bowler=8 rules=Classic
+LAN disconnected seat=0 tx=1481299 rx=2082
+LAN disconnected seat=0 tx=1490877 rx=2244
+LAN disconnected seat=0 tx=1501607 rx=28604
+LAN room reclaimed
+LAN disconnected seat=0 tx=355505 rx=977
+LAN connected seat=11 roster=1
+LAN disconnected seat=11 tx=3109 rx=119
+LAN room reclaimed
+LAN connected seat=12 roster=1
+LAN connected seat=13 roster=2
+LAN connected seat=14 roster=3
+LAN connected seat=15 roster=4
+LAN metrics tick=6600 12:tx=99423,rx=4359 14:tx=96041,rx=133 13:tx=97828,rx=133 15:tx=94089,rx=133
+LAN disconnected seat=0 tx=1437 rx=64
+LAN metrics tick=7200 12:tx=434696,rx=15959 14:tx=431314,rx=616 13:tx=433101,rx=7999 15:tx=429362,rx=616
+LAN metrics tick=7800 12:tx=773008,rx=25236 14:tx=769626,rx=1106 13:tx=771413,rx=18301 15:tx=767674,rx=1106
+LAN disconnected seat=0 tx=936056 rx=1382
+LAN connected seat=16 roster=4
+LAN cricket start match=5 batter=12 bowler=13 rules=Classic
+LAN metrics tick=8400 12:tx=1104425,rx=26205 14:tx=1101042,rx=1688 13:tx=1107129,rx=28635 16:tx=53064,rx=28712
+LAN score match=5 delivery=1 outcome=Four runs=4 winner=0
+LAN disconnected seat=13 tx=1241361 rx=28848
+LAN connected seat=13 roster=4
+LAN score match=5 delivery=2 outcome=Bowled runs=0 winner=0
+LAN metrics tick=9000 12:tx=1486562,rx=27191 14:tx=1478880,rx=2178 13:tx=245497,rx=554 16:tx=430902,rx=300226
+LAN score match=5 delivery=3 outcome=Bowled runs=0 winner=12
+LAN cricket start match=6 batter=12 bowler=13 rules=Classic
+LAN disconnected seat=16 tx=524738 rx=367765
+LAN disconnected seat=0 tx=343065 rx=927
+LAN disconnected seat=0 tx=1576494 rx=2314
+LAN room reclaimed
+LAN disconnected seat=0 tx=1584176 rx=27547
+LAN connected seat=17 roster=1
+LAN disconnected seat=17 tx=1501 rx=119
+LAN room reclaimed
